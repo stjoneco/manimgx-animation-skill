@@ -1,5 +1,13 @@
 > [!WARNING]
-> This is a personal project built entirely by AI through vibe coding. I'm a university student who has just started studying AI Engineering, not an experienced developer. I created this skill to generate mathematical animations for my own learning and made it public in case others find it useful. All development, commits, and updates are AI-generated. Do not expect active maintenance, regular updates, or professional-grade reliability. Use at your own discretion.
+> **A personal project, built entirely by AI through vibe coding.**
+>
+> I'm a university student who has just started studying AI Engineering, not an experienced developer. I created this skill to generate mathematical animations for my own learning, and made it public in case others find it useful.
+>
+> - All development, commits, and updates are AI-generated.
+> - Don't expect active maintenance, regular updates, or professional-grade reliability.
+> - Use at your own discretion.
+
+<br>
 
 # ManimGX Animation Skill
 
