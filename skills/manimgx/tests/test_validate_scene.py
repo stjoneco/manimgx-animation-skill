@@ -1,0 +1,152 @@
+"""validate_scene.py finds what it promises and stays quiet on good scenes."""
+
+import pytest
+
+from conftest import EXAMPLES, HAS_MANIMGX
+from validate_scene import validate
+
+GOOD = '''import numpy as np
+
+import manimgx as m
+
+
+class Good(m.Scene):
+    def construct(self) -> None:
+        c = m.Circle(radius=1, color=m.BLUE)
+        eq = m.MathTex(r"\\frac{1}{2}")
+        self.play(m.Create(c), m.Write(eq), run_time=1.5)
+        self.wait(0.5)
+'''
+
+BAD = '''from manim import *
+import manimgx as m
+import numpy as np
+
+
+class Bad(m.MovingCameraScene):
+    def construct(self) -> None:
+        t = m.MathTex("\\\\frac{1}{2}")
+        self.play(m.Create(m.Circle()), run_time=0)
+        self.wait(-1)
+        self.add(m.ImageMobject("nowhere.png"))
+        x = np.random.rand(3)
+        w = t.get_width()
+        with self.voiceover(text="hi"):
+            pass
+'''
+
+
+def write(tmp_path, text, name="scene.py"):
+    p = tmp_path / name
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+def test_good_scene_has_no_errors(tmp_path):
+    r = validate(write(tmp_path, GOOD), python=None, types=False)
+    assert r["ok"], r["errors"]
+    assert r["scenes"] == ["Good"]
+    assert not [w for w in r["warnings"] if "raw" in w]
+
+
+def test_bad_scene_errors(tmp_path):
+    r = validate(write(tmp_path, BAD), python=None, types=False)
+    text = "\n".join(r["errors"])
+    assert not r["ok"]
+    assert "imports `manim`" in text
+    assert "run_time must be positive" in text
+    assert "wait duration must be positive" in text
+    assert "asset not found: nowhere.png" in text
+
+
+def test_bad_scene_warnings(tmp_path):
+    r = validate(write(tmp_path, BAD), python=None, types=False)
+    text = "\n".join(r["warnings"])
+    for needle in ("MovingCameraScene is Scene", "not raw", "unseeded np.random.rand", ".width", "self.say"):
+        assert needle in text, needle
+
+
+def test_syntax_error(tmp_path):
+    r = validate(write(tmp_path, "import manimgx as m\nclass X(m.Scene:\n"), python=None, types=False)
+    assert not r["ok"] and "syntax error" in r["errors"][0]
+
+
+def test_no_scene(tmp_path):
+    r = validate(write(tmp_path, "import manimgx as m\nx = 1\n"), python=None, types=False)
+    assert "no Scene subclass found" in r["errors"]
+
+
+def test_latex_package_is_error(tmp_path):
+    src = GOOD.replace('r"\\frac{1}{2}"', 'r"\\usepackage{amsmath} x"')
+    assert "usepackage" in src
+    r = validate(write(tmp_path, src), python=None, types=False)
+    assert any("usepackage" in e for e in r["errors"])
+
+
+@pytest.mark.render
+def test_missing_module_in_manimgx_env(tmp_path):
+    r = validate(write(tmp_path, "import some_module_that_does_not_exist_xyz\n" + GOOD), python=None, types=False)
+    assert any("not installed where manimgx runs scenes" in e for e in r["errors"])
+
+
+@pytest.mark.render
+def test_ty_catches_unknown_keyword_and_name(tmp_path):
+    src = GOOD.replace("m.Circle(radius=1, color=m.BLUE)", "m.Circle(colour=m.BLUE)").replace("m.Create(c)", "m.ShowCreation(c)")
+    r = validate(write(tmp_path, src), python=None, types=True)
+    if not r.get("types_checked"):
+        pytest.skip("ty unavailable (no uvx/network)")
+    text = "\n".join(r["errors"])
+    assert "colour" in text and "ShowCreation" in text
+
+
+@pytest.mark.render
+@pytest.mark.parametrize("example", sorted(p.name for p in EXAMPLES.glob("*.py")))
+def test_examples_validate_clean_with_types(example):
+    r = validate(EXAMPLES / example, python=None, types=True)
+    assert r["ok"], r["errors"]
+    assert not r["warnings"], r["warnings"]
+
+
+def test_has_manimgx_flag_is_bool():
+    assert isinstance(HAS_MANIMGX, bool)
+
+
+NEW_CHECKS = '''import numpy as np
+
+import manimgx as m
+
+
+class Base(m.Scene):
+    pass
+
+
+class Lesson(Base):
+    def construct(self) -> None:
+        a = m.MathTex(r"{{\\frac{a}{b}}} + c")
+        b = m.MathTex(r"\\frac{1}{2", "x")
+        s = m.Surface(lambda u, v: np.array([u, v, 0.0]), surface_piece_config={})
+        d = m.Circel()
+        self.next_section("x", skip_animations=True)
+        self.play(m.Create(m.Circle()))
+'''
+
+
+def test_brace_and_scene_checks_offline(tmp_path):
+    r = validate(write(tmp_path, NEW_CHECKS), python=None, types=False)
+    assert r["scenes"] == ["Base", "Lesson"]  # Lesson found through its local base class
+    assert any("unclosed" in e for e in r["errors"])
+    assert any("splits such parts wrongly" in w for w in r["warnings"])
+
+
+def test_compile_time_errors(tmp_path):
+    r = validate(write(tmp_path, "import manimgx as m\nreturn 1\n"), python=None, types=False)
+    assert "outside function" in r["errors"][0]
+
+
+@pytest.mark.render
+def test_installed_engine_facts(tmp_path):
+    r = validate(write(tmp_path, NEW_CHECKS), python=None, types=False)
+    assert r["exports_checked"]
+    assert any("no `m.Circel`" in e for e in r["errors"])
+    assert any("Surface(surface_piece_config" in w for w in r["warnings"])
+    assert any("next_section(skip_animations" in w for w in r["warnings"])

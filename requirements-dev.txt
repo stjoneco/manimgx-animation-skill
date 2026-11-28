@@ -1,0 +1,4 @@
+# Test-only dependencies (the skill's scripts use the standard library only).
+# Run: uv run --no-project --with-requirements requirements-dev.txt python -m pytest skills/manimgx/tests
+pytest>=8
+pyyaml>=6

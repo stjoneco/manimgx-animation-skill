@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "title": "Euclid's shear proof of the Pythagorean theorem",
+  "created": "2026-11-27T22:30:00+00:00",
+  "status": "succeeded",
+  "engine": {"name": "manimgx", "version": "0.1.1", "cli": "~/.local/bin/manimgx"},
+  "source": {"file": "/path/to/project/scene.py", "sha256": "<sha256 of scene.py>", "scene": "GeometricProof"},
+  "duration_s": 29.5,
+  "scenes": ["GeometricProof"],
+  "planning": {
+    "concept_analysis": "planning/concept-analysis.md",
+    "mathematical_verification": "planning/mathematical-verification.md",
+    "storyboard": "planning/storyboard.md",
+    "scene_plan": "planning/scene-plan.md"
+  },
+  "stages": {
+    "validate": {"ok": true, "summary": "0 errors, 0 warnings", "errors": [], "warnings": []},
+    "inspect": {"ok": true, "summary": "no problems in 23 samples", "plays": 23, "storyboards": ["previews/GeometricProof.storyboard.png"], "layout_problems": [], "layout_notes": []},
+    "draft": {"ok": true, "render_seconds": 2.5, "probe": {"ok": true}},
+    "final": {"ok": true, "render_seconds": 7.7, "probe": {"ok": true, "decode": {"ran": true, "ok": true, "decoded_frames": 1546}}},
+    "contact-sheet": {"ok": true, "path": "previews/GeometricProof.contact.png"}
+  },
+  "outputs": {
+    "draft": {"path": "previews/GeometricProof.draft.mp4", "sha256": "<sha256>", "resolution": "1280x720", "fps": 30},
+    "final": {"path": "output/GeometricProof.mp4", "sha256": "<sha256>", "resolution": "1920x1080", "fps": 60,
+              "probe": {"ok": true, "width": 1920, "height": 1080, "codec": "avc1", "frames": 1546, "duration_s": 29.5167, "audio": false}},
+    "contact_sheet": "previews/GeometricProof.contact.png"
+  },
+  "validation_notes": {
+    "rubric": {"mathematics": 0.9, "pedagogy": 0.85, "visual_design": 0.85, "implementation": 0.9},
+    "evidence": [
+      "previews/GeometricProof.storyboard-3.png #18: rectangles b² and a² fill c² exactly",
+      "previews/GeometricProof.moments.png t=12.2s: mid-shear keeps the top edge on its line"
+    ],
+    "math_checks": ["module asserts: every stage area equals b² or a²; RECT_A + RECT_B = c²"]
+  },
+  "known_limitations": [
+    "Layout diagnostics are sampled and 2D-only; storyboards must be looked at."
+  ],
+  "reproduce": [
+    "manimgx render /path/to/project/scene.py GeometricProof -r 1920x1080 --fps 60 -o /path/to/project/output/GeometricProof.mp4"
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ManimGX"
+  short_description: "Plan, verify, inspect and render mathematical animations with ManimGX"
+  default_prompt: "Use $manimgx to turn this concept into a clear, verified mathematical animation."

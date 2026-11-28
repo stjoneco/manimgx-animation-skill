@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install ManimGX (documented command)
+        run: |
+          uv tool install --python 3.14 manimgx
+          echo "$(uv tool dir --bin)" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Install the skill (documented command)
+        run: uv run --no-project --python 3.14 python install.py --dest "${{ runner.temp }}/skills"
+        shell: bash
+      - name: Environment proof (renders 2D and 3D smoke videos)
+        run: uv run --no-project --python 3.14 python skills/manimgx/scripts/doctor.py --render
+      - name: Test suite (validates, inspects and renders every example)
+        run: uv run --no-project --python 3.14 --with-requirements requirements-dev.txt python -m pytest skills/manimgx/tests -q

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.ruff_cache/
+
+# Rendered output (never commit generated films or storyboards)
+*.mp4
+*.mov
+*.webm
+*.srt
+*.storyboard*.png
+*.contact.png
+*.sequence-*.png
+*.moments.png
+*.manifest.json
+previews/
+output/
+voice/
+media/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local renders from the README examples
+build/

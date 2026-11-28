@@ -1,0 +1,90 @@
+"""The skill folder is well-formed: frontmatter, links, no empty files, examples follow the rules."""
+
+import ast
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+from conftest import EXAMPLES, SKILL
+
+FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+
+
+def frontmatter() -> dict:
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    m = FRONT.match(text)
+    assert m, "SKILL.md must start with YAML frontmatter"
+    return yaml.safe_load(m.group(1))
+
+
+def test_frontmatter_fields():
+    fm = frontmatter()
+    assert fm["name"] == "manimgx"
+    assert re.fullmatch(r"[a-z0-9-]+", fm["name"])
+    desc = fm["description"] + fm.get("when_to_use", "")
+    assert 200 < len(desc) <= 1536, len(desc)
+    for word in ("ManimGX", "animat", "video", "ManimCE"):
+        assert word.lower() in desc.lower(), word
+    assert isinstance(fm.get("metadata", {}), dict)
+    known = {"name", "description", "when_to_use", "argument-hint", "license", "compatibility", "metadata",
+             "allowed-tools", "disable-model-invocation", "user-invocable", "model", "effort"}
+    assert set(fm) <= known, set(fm) - known
+
+
+def test_skill_md_is_concise():
+    lines = (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines()
+    assert len(lines) < 500
+
+
+def test_relative_links_resolve():
+    for md in [SKILL / "SKILL.md", *SKILL.glob("references/*.md")]:
+        for target in re.findall(r"\]\(([^)#\s]+)\)", md.read_text(encoding="utf-8")):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            assert (md.parent / target).exists(), f"{md.name}: broken link {target}"
+
+
+def test_every_reference_and_template_is_linked_or_listed():
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8") + "".join(p.read_text(encoding="utf-8") for p in SKILL.glob("references/*.md"))
+    for p in [*SKILL.glob("references/*.md"), *SKILL.glob("templates/*")]:
+        assert p.name in text or p.stem in text, f"{p} is never mentioned"
+
+
+def test_no_empty_files():
+    for p in SKILL.rglob("*"):
+        if p.is_file() and "__pycache__" not in p.parts and ".pytest_cache" not in p.parts:
+            assert p.stat().st_size > 200, f"{p} looks like a placeholder"
+
+
+def test_manifest_template_is_json():
+    data = json.loads((SKILL / "templates/production-manifest.json").read_text(encoding="utf-8"))
+    for key in ("schema_version", "title", "engine", "source", "stages", "outputs", "known_limitations", "reproduce"):
+        assert key in data
+
+
+def test_examples_follow_import_rules():
+    files = sorted(EXAMPLES.glob("*.py"))
+    assert len(files) >= 6
+    for f in files:
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        imports = set()
+        alias_ok = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    imports.add(a.name.split(".")[0])
+                    alias_ok |= a.name == "manimgx" and a.asname == "m"
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imports.add(node.module.split(".")[0])
+        assert alias_ok, f"{f.name}: needs `import manimgx as m`"
+        assert not imports & {"manim", "manimlib"}, f.name
+        assert imports <= {"manimgx", "numpy", "collections", "fractions", "math", "re", "wave"}, (f.name, imports)
+        assert '"""' in f.read_text(encoding="utf-8")[:5], f"{f.name}: module docstring explains the math"
+
+
+def test_scripts_have_cli_help():
+    for name in ("doctor.py", "validate_scene.py", "render_pipeline.py"):
+        src = (SKILL / "scripts" / name).read_text(encoding="utf-8")
+        assert "argparse" in src and '__name__ == "__main__"' in src, name
