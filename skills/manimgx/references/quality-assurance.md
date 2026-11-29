@@ -12,7 +12,7 @@
 
 ## Stage G — static validation
 
-`python3 <skill-dir>/scripts/validate_scene.py scene.py` must report no errors:
+`python3 ${CLAUDE_SKILL_DIR}/scripts/validate_scene.py scene.py` must report no errors:
 syntax · `import manimgx as m` and no other Manim engine · imports available in the manimgx
 environment · literal assets exist · positive durations · `ty` type check against the
 installed package. Read every warning (CE idioms, non-raw TeX, unseeded randomness) and fix or

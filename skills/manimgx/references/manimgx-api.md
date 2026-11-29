@@ -5,7 +5,7 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
 
 ## Look things up (in this order)
 
-1. **Type check** — `python3 <skill-dir>/scripts/validate_scene.py scene.py` runs
+1. **Type check** — `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_scene.py scene.py` runs
    `ty` against the installed package: unknown names, wrong keywords, unknown `.animate`
    methods and wrong argument types are reported with line numbers. (At run time most
    mobjects silently *ignore* unknown keywords — only `ty` tells you.)

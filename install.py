@@ -6,7 +6,7 @@ Usage:
     python3 install.py --project                     # ./.claude/skills/manimgx (current project only)
     python3 install.py --agent antigravity           # ~/.gemini/config/skills/manimgx (Antigravity, global)
     python3 install.py --agent antigravity --project # ./.agents/skills/manimgx (Antigravity, workspace)
-    python3 install.py --agent codex                 # ~/.codex/skills/manimgx (Codex, personal)
+    python3 install.py --agent codex                 # ~/.agents/skills/manimgx (Codex, personal)
     python3 install.py --dest <skills-dir>           # any agent that reads <dir>/<skill>/SKILL.md
     python3 install.py --link                        # symlink instead of copy (follows `git pull`)
     python3 install.py --check                       # only check the environment (manimgx, uv)
@@ -37,7 +37,7 @@ IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
 # Agent presets: name -> (global path parts under ~, project path parts under cwd)
 AGENT_DIRS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "claude": ((".claude", "skills"), (".claude", "skills")),
-    "codex": ((".codex", "skills"), (".agents", "skills")),
+    "codex": ((".agents", "skills"), (".agents", "skills")),
     "antigravity": ((".gemini", "config", "skills"), (".agents", "skills")),
 }
 
@@ -123,6 +123,9 @@ def main(argv: list[str] | None = None) -> int:
     if agent == "antigravity":
         print("Start a new Antigravity conversation (or run /skills reload in Antigravity CLI), then try:\n"
               "    /manimgx Animate why the derivative of sin(x) is cos(x).")
+    elif agent == "codex":
+        print("Start a new Codex session, then try:\n"
+              "    $manimgx Animate why the derivative of sin(x) is cos(x).")
     else:
         print("Start a new agent session (or run /reload-skills in Claude Code), then try:\n"
               "    /manimgx Animate why the derivative of sin(x) is cos(x).")

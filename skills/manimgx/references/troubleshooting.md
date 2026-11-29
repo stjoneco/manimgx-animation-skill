@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `python3 <skill-dir>/scripts/doctor.py --render` — it names the failing
+Start with `python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py --render` — it names the failing
 layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 
 | Symptom | Cause | Fix |
@@ -40,8 +40,8 @@ differs:
 
 1. Read the changelog: https://manimgx.academa.ai/changelog/index.md (and llms.txt for
    renamed pages).
-2. Run `python3 <skill-dir>/scripts/doctor.py --render --online`.
-3. Run the tests: `uv run -q --no-project --with pytest --with pyyaml python -m pytest <skill-dir>/tests`
+2. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py --render --online`.
+3. Run the tests: `uv run -q --no-project --with pytest --with pyyaml python -m pytest ${CLAUDE_SKILL_DIR}/tests`
    (they inspect and render every example and type-check them with ty).
 4. If anything fails, treat the affected reference statements as unverified, check the new
    behavior in the installed source/docs, update the reference and the example, and only then

@@ -36,7 +36,7 @@ def test_install_refuse_force_and_backup_location(tmp_path):
     [
         ("claude", False, (".claude", "skills")),
         ("claude", True, (".claude", "skills")),
-        ("codex", False, (".codex", "skills")),
+        ("codex", False, (".agents", "skills")),
         ("codex", True, (".agents", "skills")),
         ("antigravity", False, (".gemini", "config", "skills")),
         ("antigravity", True, (".agents", "skills")),
