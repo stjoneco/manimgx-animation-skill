@@ -1,6 +1,6 @@
 ---
 name: manimgx
-description: Create, inspect, and render math, science, and technical animations with ManimGX. Use for requests to animate or explain derivatives, proofs, graphs, physics simulations, and other concepts as short videos, lessons, presentations, or 2D/3D visualizations. Turn equations, papers, diagrams, sketches, or images into animations, review or repair existing ManimGX scenes, and port compatible scenes to ManimGX.
+description: Plan, verify, write, inspect and render mathematical, scientific, educational and technical animations as MP4 videos with ManimGX (`import manimgx as m`; Manim CE-style API on a Rust/GPU engine). Use when asked to animate, visualize or explain a math, physics, CS, engineering or data concept as a video, explainer, 3Blue1Brown-style film, slide-style presentation or narrated lesson; to turn equations, proofs, derivations, papers, diagrams, sketches or images into an animation; for 2D/3D scenes, graphs, surfaces, vector fields, linear maps, simulations; to fix or improve an existing ManimGX scene or video; or to convert Manim Community (ManimCE) code to ManimGX.
 when_to_use: Triggers include "animate", "make a video/animation of", "visualize", "explain … with an animation", "manim", "manimgx", "render this scene", "Fourier/eigenvector/derivative/gradient descent animation", "turn this diagram into an animation", "port my manim scene".
 argument-hint: "[what to animate] [--quick|--cinematic] [duration] [aspect]"
 license: MIT (skill text and scripts); builds on the official ManimGX skill (MIT, Academa)
@@ -52,8 +52,9 @@ Missing, failing, or a different version → run
 `python3 "${CLAUDE_SKILL_DIR}/scripts/doctor.py" --render` (installs nothing; says what is
 wrong). Install with `uv tool install --python 3.14 manimgx`. If the version is not 0.1.1,
 follow "Version drift" in [references/troubleshooting.md](references/troubleshooting.md)
-before trusting the references. For adapter errors or blocked tool downloads, see
-[Codex sandbox troubleshooting](references/troubleshooting.md#codex-sandbox).
+before trusting the references. `no GPU adapter` = a sandbox hides the GPU: run outside it
+(ask the user). For blocked downloads or writes in a sandbox, see
+[agent sandboxes](references/troubleshooting.md#agent-sandboxes-codex-and-others).
 
 ## 1. Choose a production mode
 

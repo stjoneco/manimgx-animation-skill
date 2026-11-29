@@ -5,9 +5,8 @@ No future releases are planned; this file records what exists.
 ## Unreleased
 
 - Documented Codex installation, invocation, output review, updates and uninstallation.
-- Refined the shared skill description and Codex picker label, and documented workarounds
-  for restricted GPU, network, and filesystem access.
-
+- Shortened the Codex picker label, quoted script paths in `SKILL.md`, and documented
+  workarounds for restricted GPU, network and filesystem access in agent sandboxes.
 - Antigravity support: added `--agent {claude,codex,antigravity}` presets to `install.py`
   (Antigravity: global `~/.gemini/config/skills`, workspace `./.agents/skills`; Codex:
   `~/.agents/skills` and `./.agents/skills`) with unit tests in `test_installer.py`.

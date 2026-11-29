@@ -7,6 +7,7 @@ layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 |---|---|---|
 | `manimgx: command not found` | not installed, or `~/.local/bin` not on PATH | `uv tool install --python 3.14 manimgx`; `uv tool update-shell`, new shell |
 | no `manimgx` found by pip/uv | Python < 3.13 selected | keep `--python 3.14` (uv downloads it) |
+| `no GPU adapter` | a sandbox hides the GPU | run outside the sandbox (ask the user to approve); see [Agent sandboxes](#agent-sandboxes-codex-and-others) |
 | slow renders, adapter is llvmpipe/lavapipe | no usable GPU driver | works on CPU (Linux wheels bundle lavapipe); lower draft resolution; check GPU drivers/permissions (`/dev/dri/renderD*`) |
 | `ModuleNotFoundError: scipy` (or other) at inspect | scene runs in the manimgx tool env | `uv tool install --force --python 3.14 manimgx --with scipy`, or use numpy |
 | error naming a LaTeX command | not supported by the Typst conversion | rewrite (inline the macro), or use `m.MathTypst` |
@@ -32,7 +33,10 @@ layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 | preview fails headless | needs a display | use inspect/render |
 | narration fails with missing key | default voice is fal.ai (`FAL_KEY`) | ask before using a paid voice; use the timing voice or recordings (narration-and-audio.md) |
 
-## Codex sandbox
+## Agent sandboxes (Codex and others)
+
+Agents that run commands in a sandbox (Codex, Claude Code and others) can hide the GPU, block
+network downloads and block writes outside the workspace.
 
 Run the doctor with `--render` first. Its adapter report distinguishes working CPU rendering
 from failure to initialize a renderer.
@@ -41,7 +45,7 @@ from failure to initialize a renderer.
 |---|---|
 | Hardware GPU is unavailable or the doctor reports `no GPU adapter` | On Linux, keep using the CPU fallback if the smoke renders pass. If they fail, check driver or device access in a terminal with a working adapter, or request only the access needed for the render if the session allows it. |
 | The first `ty` or PyAV download fails with a network error | Request network access for the download. For offline work, omit optional contact sheets and use `--no-types` for the validator or pipeline if needed. The installed-engine export checks still run. |
-| uv reports that its cache or tool directory is read-only | Set `UV_CACHE_DIR` and `UV_TOOL_DIR` to writable locations in the workspace before invoking the scripts. Keep the installed `manimgx` on PATH. |
+| uv reports that its cache is read-only | Set `UV_CACHE_DIR` to a writable folder in the workspace before invoking the scripts (the scripts only write uv's cache). Leave `UV_TOOL_DIR` alone, so the scripts can still find the installed `manimgx`. |
 | A global install writes outside the workspace | Request write access to the skills destination and its sibling backup directory, or run the installer from a terminal that can write there. A project install can also need approval if `.agents/` is protected. |
 
 [Codex sandbox and approvals](https://learn.chatgpt.com/docs/agent-approvals-security)

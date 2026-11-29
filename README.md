@@ -188,7 +188,7 @@ installed `manimgx` folder or symlink in the scope you chose.
 
 If Codex restricts global writes or a first-time tool download, approve the specific
 access when available. For read-only uv directories or a missing GPU adapter, see
-[Codex sandbox troubleshooting](skills/manimgx/references/troubleshooting.md#codex-sandbox).
+[sandbox troubleshooting](skills/manimgx/references/troubleshooting.md#agent-sandboxes-codex-and-others).
 
 ## Usage
 

@@ -23,9 +23,12 @@ def test_frontmatter_fields():
     fm = frontmatter()
     assert fm["name"] == "manimgx"
     assert re.fullmatch(r"[a-z0-9-]+", fm["name"])
+    # Antigravity and Codex trigger on `description` alone (Agent Skills limit: 1024 chars);
+    # Claude Code caps description + when_to_use at 1536.
     desc = fm["description"]
-    assert 0 < len(desc) <= 1024, len(desc)
-    for word in ("ManimGX", "animat", "video", "derivative", "port"):
+    assert 200 < len(desc) <= 1024, len(desc)
+    assert len(desc + fm.get("when_to_use", "")) <= 1536
+    for word in ("ManimGX", "animat", "video", "ManimCE"):
         assert word.lower() in desc.lower(), word
     assert isinstance(fm.get("metadata", {}), dict)
     known = {"name", "description", "when_to_use", "argument-hint", "license", "compatibility", "metadata",
