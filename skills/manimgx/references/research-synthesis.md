@@ -91,3 +91,28 @@ runs it. What follows is what we kept, what we dropped, and why.
   Cinematic persist Markdown planning files and one manifest.
 - No sandboxing claims: scenes are local Python the user asked for; the validator screens
   obvious mistakes but is not a security boundary (the same caveat M2M states).
+
+## 6. Second pass: the motion, review and repair code
+
+A deeper read of the same revision (source-provenance.md) found mechanisms the first pass had
+missed. Each was re-expressed for ManimGX and checked against 0.1.1 before it was kept.
+
+| Math-To-Manim mechanism | ManimGX adaptation |
+|---|---|
+| Frame checks inside each beat (`src/mythos/motion/qa.py`) | `render_pipeline.py --midpoints` inspects the middle of every play; `tests/test_inspection_gate.py` shows it catching a collision that play endings miss |
+| LaTeX structure checks: tokenizer, command arity, environments (`src/mythos/scene_checks.py`, `src/sol/scene_checks.py`) | `validate_scene.py` checks command arguments, `\begin`/`\end` and `$` pairs, because the Typst conversion accepts some broken TeX silently (manimgx-api.md pitfall 26) |
+| Brief values tied to source phrases; duration checked apart from the render (`motion/contracts.py`, `motion-brief-parser.md`) | Hard requirements listed in Stage A and traced to acceptance checks; `--expect-duration` checks the scene clock before encoding |
+| Per-item visual QA with expected/observed evidence (`motion-visual-qa.md`, `src/astra/design.py`) | One verdict per hard requirement: pass, fail or unverified (quality-assurance.md) |
+| Checkpoints sampled from the delivered video | `--contact-times`, with the timestamp of the picture actually shown; this also fixed held pictures being skipped by `--contact-sheet` |
+| Blank-frame check (`src/studio/film.py`) | Contact-sheet pictures with almost no tonal range are reported in the manifest |
+| Unavailable dependency vs failed scene (`src/mythos/render.py`, `motion/pipeline.py`) | `error_kind` on failed stages; incomplete inspections stop the run (inspect exits 1 for scene errors too, pitfall 27) |
+| Repair scoped to named failures, with the content preserved (`motion-repair.md`, the visual-improvement environment) | Never delete required math to fix layout; compare the same moments before and after, plus a nearby beat that passed |
+| Defect families of the visual-improvement tasks (wrong zoom, stale or stacked text, focus) | Added to the visual checklist |
+| Reading budget, caption swaps, offset cues (`src/studio/engines/manim_card.py`, scene-composer prompt, films) | scene-choreography.md, with the `AnimationGroup`/`Wait` pattern tested |
+| Domain guards (`docs/DOMAIN_SKILLS.md`) and a quarantine for unverified claims | mathematical-reasoning.md |
+
+Left out on purpose: the multi-provider orchestration, caches and job state; the declarative
+film DSL and Blender path; paper and Lean companions; RL rewards, OCR gates and machine
+patches; fixed palettes and house timings (they would override the user's direction); and
+ManimCE workarounds (subobject promotion on `remove`, Cairo pan caches, `ApplyMethod` inside
+`Succession`, manual `frame_width`), which ManimGX 0.1.1 does not need.

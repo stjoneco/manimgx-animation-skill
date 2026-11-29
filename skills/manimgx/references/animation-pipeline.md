@@ -44,7 +44,9 @@ unless the user named a place. Never overwrite their files; the pipeline numbers
 
 - **A**: one sentence core claim; audience and what they already own; in/out of scope;
   duration (default 30–90 s Standard), aspect (16:9), narration yes/no; for each input
-  image/paper: what it shows mathematically, and what must be preserved.
+  image/paper: what it shows mathematically, and what must be preserved. Hard requirements
+  (exact values, wording, order, prohibitions), each with the phrase it came from, apart from
+  defaults you chose; give them IDs that the storyboard's acceptance checks reuse.
 - **B**: reverse knowledge tree with a spine; every on-screen equation written once, correct;
   every number shown computed by code; proves-vs-illustrates stated; checks recorded with
   their actual output.

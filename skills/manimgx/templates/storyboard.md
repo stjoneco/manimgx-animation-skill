@@ -30,6 +30,8 @@ Screen regions: stage = …, panel = …, card = …, caption = …
 | 1 | … | … |
 
 ## Acceptance checks for the rendered film
+One line per hard requirement from the intent (its ID, the moment or metric that checks it);
+after review add expected · observed · evidence · pass/fail/unverified.
 - [ ] e.g. "the two rectangles exactly fill the hypotenuse square at the end of beat 4"
 - [ ] e.g. "no text crossed by lines in any storyboard panel"
 - [ ] e.g. "every zoom-in has a pull-back"

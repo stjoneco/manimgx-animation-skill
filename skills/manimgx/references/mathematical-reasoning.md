@@ -11,6 +11,8 @@ For each node record: name · why it is needed (one sentence to its parent) · d
 
 The **spine** is the shortest honest path from owned foundations to the claim. The film walks
 the spine; other nodes are texture or are cut. A 60-second film usually has 3–5 spine nodes.
+Keep the tree acyclic: every prerequisite sits deeper than what it supports, and the spine
+starts at something the audience owns.
 
 Example — "why d/dx sin x = cos x":
 - core: the slope of sin at x equals cos x
@@ -58,10 +60,11 @@ Write (in `planning/mathematical-verification.md` for Standard/Cinematic):
 - Independent second derivation for nontrivial results (Cinematic): derive the same quantity a
   different way (series vs closed form, numeric quadrature vs antiderivative, two integrators
   at two step sizes) and record both outputs.
-- For claims from papers or the web: cite the source in the dossier; if you could not verify a
-  claim, the film must not assert it.
+- For claims from papers or the web: cite the source in the dossier. Put anything you could
+  not verify (a claim, date, constant) on a **Not verified** list; nothing on it reaches the
+  screen.
 
-## 4. Physical systems
+## 4. Physical systems and other domains
 
 - Write the governing equations, units, parameters and initial conditions explicitly.
 - Choose an integrator that respects the physics (RK4 with a small fixed step for smooth
@@ -69,6 +72,11 @@ Write (in `planning/mathematical-verification.md` for Standard/Cinematic):
   quantities and the step-size sensitivity (halve `dt`, compare).
 - Never let an animation look stable/periodic/chaotic unless the computation is. Show
   approximations as approximations (ghosted, labeled) next to the real thing.
+- Show cause before effect: the force before the acceleration, the field before the motion.
+- Quantum and stochastic topics: keep amplitude, probability, measurement and basis distinct;
+  show sample paths next to distributions rather than a generic glowing cloud.
+- Geometry and topology: don't blur a surface, the volume it bounds and its boundary curve;
+  topology changes only at true critical values.
 
 ## 5. Red flags that send you back to this stage
 

@@ -4,9 +4,11 @@ import json
 import struct
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
+import render_pipeline as pipeline
 from conftest import EXAMPLES, SCRIPTS
 from render_pipeline import free_path, parse_inspect, probe_mp4, sequence_times
 
@@ -78,6 +80,81 @@ layout: 1 problem, 1 note (likely meant)
     assert len(p["layout_problems"]) == 1 and len(p["layout_notes"]) == 1
 
 
+def test_presentation_samples_use_the_held_frame_and_keep_the_tail():
+    frames = iter([(0.0, "A"), (1.0, "B"), (2.5, "C")])
+    assert list(pipeline.presentation_samples(frames, [0.5, 1.0, 2.3, 2.8, 3.0])) == [
+        (0.5, 0.0, "A"), (1.0, 1.0, "B"), (2.3, 1.0, "B"), (2.8, 2.5, "C"), (3.0, 2.5, "C"),
+    ]
+
+
+@pytest.mark.parametrize("targeted", [False, True])
+def test_pipeline_stops_when_inspect_does_not_finish(tmp_path, monkeypatch, targeted):
+    scene = tmp_path / "scene.py"
+    scene.touch()
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+
+    def run(cmd, _):
+        assert cmd[1] == "inspect"
+        if targeted and "-t" not in cmd:
+            return {"returncode": 1, "stdout": "scene.py: Demo, 2.50 s, 1 play\nlayout: 1 problem\n",
+                    "stderr": "", "command": cmd}
+        return {"returncode": 1, "stdout": "", "stderr": "RuntimeError: invalid scene", "command": cmd}
+
+    monkeypatch.setattr(pipeline, "run", run)
+    args = [str(scene), "--no-validate", "--project", str(tmp_path)]
+    assert pipeline.main(args + (["--times", "end"] if targeted else [])) == 1
+    report = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert report["status"] == "failed"
+    assert report["stages"]["inspect"]["ok"] is targeted
+    assert report["stages"]["inspect:moments" if targeted else "inspect"]["ok"] is False
+    assert "draft" not in report["stages"]
+
+
+@pytest.mark.parametrize("expected, decode, render, code", [
+    ("2.489", {"ran": True, "ok": True}, False, 1),
+    ("2.49", {"ran": True, "ok": True}, True, 0),
+    ("2.5", {"ran": True, "ok": False, "stderr": "broken"}, True, 1),
+    ("2.5", {"ran": False, "reason": "no decoder"}, True, 1),
+])
+def test_duration_and_decode_are_delivery_gates(tmp_path, monkeypatch, expected, decode, render, code):
+    scene = tmp_path / "scene.py"
+    scene.touch()
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+
+    def run(cmd, _):
+        if cmd[1] == "inspect":
+            stdout = "scene.py: Demo, 2.50 s, 1 play\nlayout: no problems in 1 sample\n"
+        else:
+            assert render and cmd[1] == "render"
+            Path(cmd[-1]).write_bytes(synthetic_mp4())
+            stdout = "rendered\n"
+        return {"returncode": 0, "stdout": stdout, "stderr": "", "command": cmd, "seconds": 0}
+
+    monkeypatch.setattr(pipeline, "run", run)
+    monkeypatch.setattr(pipeline, "decode_check", lambda path: decode if path.name.endswith(".draft.mp4") else pytest.fail("wrong video"))
+    assert pipeline.main([str(scene), "--no-validate", "--project", str(tmp_path),
+                          "--expect-duration", expected, "--draft-res", "64x32", "--decode"]) == code
+    report = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert report["stages"]["duration"]["ok"] is render
+    if render:
+        assert report["stages"]["decode"]["ok"] is (code == 0)
+        assert report["outputs"]["draft"]["probe"]["decode"] == decode
+    else:
+        assert not report["outputs"]
+
+
+@pytest.mark.parametrize("args", [
+    ["--expect-duration", "nan"], ["--contact-times", "1,-2"], ["--contact-times", "1,"],
+    ["--contact-sheet", "0"], ["--skip-draft", "--decode"],
+])
+def test_pipeline_rejects_invalid_review_options(args):
+    with pytest.raises(SystemExit) as error:
+        pipeline.main(["unused.py", *args])
+    assert error.value.code == 2
+
+
 @pytest.mark.render
 @pytest.mark.parametrize("example", sorted(p.name for p in EXAMPLES.glob("*.py")))
 def test_examples_inspect_clean(example, tmp_path):
@@ -147,3 +224,20 @@ def test_probe_reports_timeline(tmp_path):
     p.write_bytes(synthetic_mp4())
     info = probe_mp4(p)
     assert info["timeline_fps"] == 30 and info["ok"]
+
+
+def test_parse_inspect_timeline_and_midpoints():
+    from render_pipeline import classify_failure, midpoint_times
+
+    out = """scene.py: Demo, 4.50 s, 3 plays
+storyboard: Demo.storyboard.png
+  #0   0.00– 2.00s  scene.py:8  Create(Square)
+  #1   2.00– 3.00s  scene.py:9  wait
+  #2   3.00– 4.50s  scene.py:10  Transform(Square)
+layout: no problems in 3 samples
+"""
+    p = parse_inspect(out)
+    assert len(p["timeline"]) == 3
+    assert midpoint_times(p["timeline"]) == ["1", "3.75"]
+    assert classify_failure("error: no GPU adapter found") == "environment"
+    assert classify_failure("NameError: name 'foo' is not defined") == "scene"

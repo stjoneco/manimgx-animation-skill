@@ -23,7 +23,7 @@ layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 | lines become very thick when zooming in | stroke widths are in scene units | scale widths with `frame.width` (manimgx-api.md pitfall 11) |
 | `font_size must be greater than 0` from a DecimalNumber | `set_value` after heavy down-scaling | rebuild the number per frame with `always_redraw` |
 | a scaled fraction shows a fat white bar | fraction bars are strokes | write `a / b`, or keep fractions at normal scale |
-| many "runs through the text" problems only in a very deep zoom | inspect's fixed 0.03-unit padding | verify visually; add plates (`add_background_rectangle`) |
+| many "runs through the text" problems only in a very deep zoom | inspect's fixed 0.03-unit padding | verify visually; add plates (`add_background_rectangle(opacity=0.9)`) |
 | final has fewer frames than duration×fps | variable frame rate (held frames once) | expected |
 | Windows: `UnicodeEncodeError: 'charmap'` from `manimgx inspect`/`render` when output is piped | ManimGX 0.1.1 prints non-cp1252 characters (θ, →) to a legacy code page | set `PYTHONUTF8=1` (the skill's scripts do this for their child processes) |
 | `width and height must be even and positive` | odd render size | use even sizes (`1280x720`, `1080x1920`) |

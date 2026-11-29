@@ -13,8 +13,9 @@
 - **Paths**: outputs default to `<Scene>.mp4` *beside the scene file*; an explicit relative
   `-o` is resolved against the **current directory**, and the storyboard (`<name>.storyboard.png`)
   and `.srt` are written beside the output. Use absolute paths in scripts.
-- Exit codes: `inspect` returns 1 when there are layout problems (notes don't count); a scene
-  error prints the failing line of the scene and a hint for renamed APIs.
+- Exit codes: `inspect` returns 1 for layout problems (notes don't count) *and* for a scene
+  error (which prints the failing line and a hint for renamed APIs) or a `-t` past the end.
+  Read the output before deciding whether to fix layout or code.
 - Default export 1920×1080 at 60 fps; draft `-r 1280x720 --fps 30`; tall `-r 1080x1920`;
   square `-r 1080x1080`. File-level: `m.config.pixel_width, m.config.pixel_height = 1080, 1920`.
 - Quality: `--crf 18` for visibly cleaner gradients (larger file); `--preset slow` for smaller
@@ -33,11 +34,21 @@ final → probe → manifest using the real CLI, numbers outputs instead of over
 prints paths:
 
 - `--project DIR` → `DIR/previews`, `DIR/output`, `DIR/manifest.json`
-- `--times 2.5,end` extra moments; `--sequence 10:13:6` motion strip (6 frames 10–13 s)
+- `--midpoints` also inspects the middle of every play that is not a wait (play endings alone
+  miss mid-move collisions); `--times 2.5,end` extra moments; `--sequence 10:13:6` motion strip
+  (6 frames 10–13 s). Any of these that fails to complete stops the run before rendering.
+- `--expect-duration 12` fails before encoding unless the scene clock is 12 s ± 0.01 s (for a
+  firm brief; approximate briefs use the storyboard's tolerance).
 - `--final [--final-res 1920x1080 --final-fps 60 --crf 18 --preset slow]`, `--skip-draft`
-- `--decode` decodes every frame: with a system FFmpeg or GStreamer if present (offline),
-  otherwise PyAV in a throwaway uv env (network on first use)
-- `--contact-sheet 6` tiles frames sampled from the *encoded* video (what viewers get)
+- `--decode` must decode every frame of the final (or the draft if there is no final), with a
+  system FFmpeg or GStreamer if present (offline), otherwise PyAV via uv (network on first
+  use); no decoder, or a failed decode, fails the run.
+- `--contact-sheet 6` tiles evenly spaced pictures from the *encoded* video (what viewers get);
+  `--contact-times 0.5,2,3.75` tiles chosen moments instead. Each panel shows the requested
+  time and the timestamp of the picture actually on screen (a hold reuses one picture), and a
+  picture with almost no tonal range is reported as blank in the manifest.
+- Failed stages carry `error_kind`: `"environment"` (no GPU adapter, read-only or permission
+  errors, missing command) means report it, not edit the scene; `"scene"` means repair.
 - `--open` opens the result (`xdg-open`/`open`/`startfile`)
 
 The MP4 probe is pure Python: it checks `ftyp`/`moov`/`mdat`, an `avc1` video track with
