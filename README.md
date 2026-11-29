@@ -150,6 +150,46 @@ To update later, run `git pull` (if installed with `--link`) or re-run
 Paths inside `SKILL.md` use `${CLAUDE_SKILL_DIR}`. Claude Code fills it in; the skill tells
 Antigravity, Codex and other agents to replace it with the folder containing `SKILL.md`.
 
+### Codex
+
+Run these commands from the checkout. To install in a different repository, switch to
+that repository and call this checkout's installer by absolute path.
+
+```bash
+# Choose one scope
+python3 install.py --agent codex           # ~/.agents/skills/manimgx
+python3 install.py --agent codex --project # ./.agents/skills/manimgx
+
+# Verify the environment and render a smoke test from the installed copy
+python3 install.py --check
+python3 ~/.agents/skills/manimgx/scripts/doctor.py --render
+```
+
+For project scope, point the doctor at `./.agents/skills/manimgx/scripts/doctor.py`. Add
+`--link` to either install command to follow changes in the clone. Codex also scans
+`.agents/skills` between its working directory and the repository root. Use one scope per
+project to avoid duplicate entries. [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
+
+In a new Codex session, use the skill picker or mention `$manimgx`, for example
+`$manimgx Animate the derivative of sin(x) as a short video in Quick mode.` You can also
+ask for the animation without a mention and let Codex select the skill from its description.
+Name Quick, Standard, Cinematic, Revision, or Conversion to override the mode.
+[Codex skill invocation](https://learn.chatgpt.com/docs/build-skills#how-chatgpt-and-codex-use-skills)
+
+A relative `manimgx render -o` path starts at the current working directory. ManimGX puts
+storyboards and any `.srt` subtitles beside the MP4. With `render_pipeline.py --project DIR`,
+look in `DIR/previews/` for drafts and storyboards, `DIR/output/` for the final MP4, and
+`DIR/manifest.json` for checks. Review storyboard and motion samples, then the video and
+the manifest's duration and resolution.
+
+For a linked install, update the clone with `git pull`. For a copied install, pull and
+rerun the matching command with `--force` to keep a backup. To uninstall, remove the
+installed `manimgx` folder or symlink in the scope you chose.
+
+If Codex restricts global writes or a first-time tool download, approve the specific
+access when available. For read-only uv directories or a missing GPU adapter, see
+[Codex sandbox troubleshooting](skills/manimgx/references/troubleshooting.md#codex-sandbox).
+
 ## Usage
 
 Ask in natural language; mention a mode, duration or aspect ratio if you care:

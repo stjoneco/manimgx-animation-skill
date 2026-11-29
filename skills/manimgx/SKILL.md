@@ -1,6 +1,6 @@
 ---
 name: manimgx
-description: Plan, verify, write, inspect and render mathematical, scientific, educational and technical animations as MP4 videos with ManimGX (`import manimgx as m`; Manim CE-style API on a Rust/GPU engine). Use when asked to animate, visualize or explain a math, physics, CS, engineering or data concept as a video, explainer, 3Blue1Brown-style film, slide-style presentation or narrated lesson; to turn equations, proofs, derivations, papers, diagrams, sketches or images into an animation; for 2D/3D scenes, graphs, surfaces, vector fields, linear maps, simulations; to fix or improve an existing ManimGX scene or video; or to convert Manim Community (ManimCE) code to ManimGX.
+description: Create, inspect, and render math, science, and technical animations with ManimGX. Use for requests to animate or explain derivatives, proofs, graphs, physics simulations, and other concepts as short videos, lessons, presentations, or 2D/3D visualizations. Turn equations, papers, diagrams, sketches, or images into animations, review or repair existing ManimGX scenes, and port compatible scenes to ManimGX.
 when_to_use: Triggers include "animate", "make a video/animation of", "visualize", "explain … with an animation", "manim", "manimgx", "render this scene", "Fourier/eigenvector/derivative/gradient descent animation", "turn this diagram into an animation", "port my manim scene".
 argument-hint: "[what to animate] [--quick|--cinematic] [duration] [aspect]"
 license: MIT (skill text and scripts); builds on the official ManimGX skill (MIT, Academa)
@@ -37,9 +37,10 @@ the video, its editable Python source, and (for larger work) the plan behind it.
 
 `${CLAUDE_SKILL_DIR}` is the folder containing this `SKILL.md`. Claude Code fills it in; in
 Antigravity, Codex and other agents it stays literal, so replace it with the directory of the
-`SKILL.md` you read before running a command. Scripts are plain Python 3.10+ with no
-dependencies: run them with `python3` (or `python` / `py` on Windows). `$MANIMGX_PYTHON` overrides the interpreter the validator uses
-to check scenes.
+`SKILL.md` you read before running a command. In Codex, use the installed skill's
+absolute path so scripts resolve from any working directory. Scripts use only the Python
+3.10+ standard library. Run them with `python3` (or `python` / `py` on Windows).
+`$MANIMGX_PYTHON` overrides the scene interpreter.
 
 ## 0. Environment (every session, ~5 s)
 
@@ -48,11 +49,11 @@ manimgx --version            # tested: 0.1.1
 ```
 
 Missing, failing, or a different version → run
-`python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py --render` (installs nothing; says what is
+`python3 "${CLAUDE_SKILL_DIR}/scripts/doctor.py" --render` (installs nothing; says what is
 wrong). Install with `uv tool install --python 3.14 manimgx`. If the version is not 0.1.1,
 follow "Version drift" in [references/troubleshooting.md](references/troubleshooting.md)
-before trusting the references. `no GPU adapter` = a sandbox hides the GPU: run outside it
-(ask the user).
+before trusting the references. For adapter errors or blocked tool downloads, see
+[Codex sandbox troubleshooting](references/troubleshooting.md#codex-sandbox).
 
 ## 1. Choose a production mode
 
@@ -99,7 +100,7 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [3D](references/three-dimensional-scenes.md),
   [simulations & updaters](references/simulations-and-updaters.md),
   [narration & audio](references/narration-and-audio.md).
-- **G. Static validation** — `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_scene.py scene.py`
+- **G. Static validation** — `python3 "${CLAUDE_SKILL_DIR}/scripts/validate_scene.py" scene.py`
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX brace
   balance, keywords the installed version ignores, missing packages/assets, CE idioms, `ty` type
   check). Fix all errors; read every warning.
@@ -115,14 +116,14 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
 ## 3. Commands
 
 ```bash
-S=${CLAUDE_SKILL_DIR}/scripts
-python3 $S/validate_scene.py scene.py                         # static checks + ty
+S="${CLAUDE_SKILL_DIR}/scripts"
+python3 "$S/validate_scene.py" scene.py                         # static checks + ty
 manimgx inspect scene.py MyScene                              # storyboard + timeline + 2D layout
 manimgx inspect scene.py MyScene -t 2.5,7.25,end -o moments.png
-python3 $S/render_pipeline.py scene.py MyScene                # validate, inspect, 720p30 draft
-python3 $S/render_pipeline.py scene.py MyScene --sequence 10:13:6   # motion strip
-python3 $S/render_pipeline.py scene.py MyScene --final --project DIR --contact-sheet 6 --decode
-python3 $S/doctor.py --render                                 # environment proof
+python3 "$S/render_pipeline.py" scene.py MyScene                # validate, inspect, 720p30 draft
+python3 "$S/render_pipeline.py" scene.py MyScene --sequence 10:13:6   # motion strip
+python3 "$S/render_pipeline.py" scene.py MyScene --final --project DIR --contact-sheet 6 --decode
+python3 "$S/doctor.py" --render                                 # environment proof
 ```
 
 `manimgx render`'s `-o` is resolved against the **current directory**, and storyboards,
@@ -179,7 +180,7 @@ result); and any limitations. Open the video only if asked (`xdg-open`/`open`).
   (RK4 pendulum vs small-angle model), `derivative_of_sine.py` (a full Standard-mode film from
   the prompt "why is the derivative of sin x cos x": planning → microscope zoom tied to dθ →
   honest finite-step check). Read the closest one before writing a new scene.
-- Tests (re-run after upgrading ManimGX): `uv run -q --no-project --with pytest --with pyyaml python -m pytest ${CLAUDE_SKILL_DIR}/tests`.
+- Tests (re-run after upgrading ManimGX): `uv run -q --no-project --with pytest --with pyyaml python -m pytest "${CLAUDE_SKILL_DIR}/tests"`.
 
 Builds on the official ManimGX agent skill (academa-labs/manimgx `skills/manimgx`, MIT) and
 on architectural ideas from HarleyCoops/Math-To-Manim (MIT); see provenance.

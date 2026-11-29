@@ -23,9 +23,9 @@ def test_frontmatter_fields():
     fm = frontmatter()
     assert fm["name"] == "manimgx"
     assert re.fullmatch(r"[a-z0-9-]+", fm["name"])
-    desc = fm["description"] + fm.get("when_to_use", "")
-    assert 200 < len(desc) <= 1536, len(desc)
-    for word in ("ManimGX", "animat", "video", "ManimCE"):
+    desc = fm["description"]
+    assert 0 < len(desc) <= 1024, len(desc)
+    for word in ("ManimGX", "animat", "video", "derivative", "port"):
         assert word.lower() in desc.lower(), word
     assert isinstance(fm.get("metadata", {}), dict)
     known = {"name", "description", "when_to_use", "argument-hint", "license", "compatibility", "metadata",
