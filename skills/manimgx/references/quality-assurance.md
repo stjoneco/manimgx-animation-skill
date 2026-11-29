@@ -51,6 +51,10 @@ justify it. Also run the scene's own `assert`s (they run during inspect).
   critical motion; for Cinematic also `--contact-sheet` on the draft.
 - Timing: does each beat leave time to read? Is anything rushed after a revelation? Is total
   duration within ±15 % of the plan?
+- Review explicit requirements individually. For each, record expected, observed, evidence
+  and a verdict of pass, fail or unverified. A format probe can check dimensions and duration.
+  Use encoded checkpoints for wording, order, and positions. To verify a change, compare
+  before, during and after; sampled frames leave behavior between checkpoints unverified.
 
 ### Classify each defect before fixing it
 

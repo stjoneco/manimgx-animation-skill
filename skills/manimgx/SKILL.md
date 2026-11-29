@@ -79,6 +79,7 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
 - **A. Intent** — learner, prior knowledge, the one *core claim* the viewer should leave with,
   scope in/out, duration, aspect, narration. Vague topic → develop an explanation first.
   Images/papers/sketches → read them and describe their math before designing.
+  Separate explicit requirements from defaults and carry hard requirements into the review.
   Template: [templates/concept-analysis.md](templates/concept-analysis.md).
 - **B. Mathematics** — reverse knowledge tree from the core claim to what the audience owns;
   definitions, assumptions, equations, invariants, edge cases, misconceptions; verify with
@@ -107,12 +108,14 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   check). Fix all errors; read every warning.
 - **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
   then `-t` at mid-animation moments that matter (transforms, camera moves, crowded beats).
-  Exit 1 = layout problems; 3D gets no layout checks. [references/quality-assurance.md](references/quality-assurance.md).
+  Read the diagnostic for exit 1. Native layout checks are 2D only.
+  [references/quality-assurance.md](references/quality-assurance.md).
 - **I. Draft & iterate** — `render_pipeline.py` draft at 1280×720/30; review motion with
   `--sequence START:END:N` strips; fix; repeat. Bounded: stop and report after 3 rounds on
   the same defect.
 - **J. Final & deliver** — final render (default 1920×1080/60), playable-MP4 probe, manifest,
-  open it if asked, report paths. [references/rendering-and-export.md](references/rendering-and-export.md).
+  open it if asked, report paths. For a firm runtime use `--expect-duration`; use `--contact-times`
+  for specific encoded-video checkpoints. [references/rendering-and-export.md](references/rendering-and-export.md).
 
 ## 3. Commands
 

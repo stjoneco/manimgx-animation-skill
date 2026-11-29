@@ -30,6 +30,10 @@ Screen regions: stage = …, panel = …, card = …, caption = …
 | 1 | … | … |
 
 ## Acceptance checks for the rendered film
+For a constrained brief, give each hard requirement an ID and a checkpoint or a metric.
+Record the expected result, observed result, evidence, and pass/fail/unverified verdict
+after review. Keep hard requirements separate from art direction defaults.
+
 - [ ] e.g. "the two rectangles exactly fill the hypotenuse square at the end of beat 4"
 - [ ] e.g. "no text crossed by lines in any storyboard panel"
 - [ ] e.g. "every zoom-in has a pull-back"

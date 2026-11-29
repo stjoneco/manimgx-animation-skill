@@ -34,7 +34,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable, Iterator, TypeVar
 
 # Windows consoles default to a legacy code page: never crash on characters like "≥" or "→".
 for _stream in (sys.stdout, sys.stderr):
@@ -50,6 +50,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from validate_scene import find_manimgx  # noqa: E402
 MANIFEST_SCHEMA = 1
+Frame = TypeVar("Frame")
 
 
 # --------------------------------------------------------------------------- MP4 probe
@@ -236,44 +237,73 @@ def decode_check(path: Path) -> dict[str, Any]:
     return out
 
 
-def contact_sheet(path: Path, out: Path, count: int) -> dict[str, Any]:
-    """Frames sampled evenly from the ENCODED video, tiled into one PNG (PyAV + Pillow in a
-    throwaway uv environment). Shows what the viewer gets, after x264, not the engine's
-    storyboard — use it to confirm the export, and look at it."""
+def presentation_samples(
+    frames: Iterable[tuple[float, Frame]], times: Iterable[float],
+) -> Iterator[tuple[float, float, Frame]]:
+    """Select the picture displayed at each sorted time, including the final hold."""
+    requests = iter(times)
+    requested = next(requests, None)
+    previous = None
+    for pts, frame in frames:
+        while requested is not None and requested < pts:
+            shown_pts, shown_frame = previous if previous is not None else (pts, frame)
+            yield requested, shown_pts, shown_frame
+            requested = next(requests, None)
+        if requested is None:
+            return
+        previous = pts, frame
+    if previous is not None:
+        while requested is not None:
+            yield requested, *previous
+            requested = next(requests, None)
+
+
+def contact_sheet(path: Path, out: Path, count: int | None, times: list[float] | None = None) -> dict[str, Any]:
+    """Tile pictures from the encoded video using PyAV and Pillow in an optional uv environment."""
     uv = shutil.which("uv")
     if not uv:
         return {"ran": False, "reason": "uv not found"}
     code = r"""
-import sys, av
+import json, sys, av
 from PIL import Image, ImageDraw
 
-src, dst, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
-c = av.open(src); s = c.streams.video[0]
-dur = float(c.duration / 1e6)
-times = [dur * (k + 0.5) / n for k in range(n)]
-frames, want = [], list(times)
-for f in c.decode(s):
-    t = float(f.pts * s.time_base)
-    while want and t >= want[0]:
-        frames.append((want.pop(0), f.to_image())); 
-    if not want: break
-w = 640; h = int(w * frames[0][1].height / frames[0][1].width)
+sys.path.insert(0, sys.argv[1])
+from render_pipeline import presentation_samples
+
+src, dst, count, moments = sys.argv[2:]
+with av.open(src) as c:
+    s = c.streams.video[0]
+    dur = c.duration / av.time_base
+    times = json.loads(moments)
+    if times is None:
+        n = int(count)
+        times = [dur * (k + 0.5) / n for k in range(n)]
+    if times[-1] > dur + 1e-6:
+        sys.exit(f"contact time {times[-1]:g}s exceeds video duration {dur:.6f}s")
+    decoded = ((f.time, f) for f in c.decode(s) if f.time is not None)
+    frames = [(t, pts, frame.to_image()) for t, pts, frame in presentation_samples(decoded, times)]
+if not frames:
+    sys.exit("no decoded video frames with timestamps")
+w = 640; h = max(1, round(w * frames[0][2].height / frames[0][2].width))
 cols = 3; rows = (len(frames) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * w, rows * (h + 24)), (32, 32, 32))
 d = ImageDraw.Draw(sheet)
-for i, (t, im) in enumerate(frames):
+for i, (t, pts, im) in enumerate(frames):
     x, y = (i % cols) * w, (i // cols) * (h + 24)
-    sheet.paste(im.resize((w, h)), (x, y + 24)); d.text((x + 6, y + 5), f"t={t:.2f}s", fill=(230, 230, 230))
-sheet.save(dst); print(len(frames))
+    sheet.paste(im.resize((w, h)), (x, y + 24))
+    d.text((x + 6, y + 5), f"t={t:.3f}s  (frame PTS {pts:.3f}s)", fill=(230, 230, 230))
+sheet.save(dst)
+print(json.dumps([{"requested_s": round(t, 6), "frame_pts_s": round(pts, 6)} for t, pts, _ in frames]))
 """
     r = subprocess.run(
         [uv, "run", "-q", "--no-project", "--python", "3.14", "--with", "av", "--with", "pillow",
-         "python", "-I", "-c", code, str(path), str(out), str(count)],
+         "python", "-I", "-c", code, str(HERE), str(path), str(out), str(count), json.dumps(times)],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600,
     )
     if r.returncode != 0:
         return {"ran": True, "ok": False, "stderr": r.stderr[-1500:]}
-    return {"ran": True, "ok": True, "path": str(out), "frames": int(r.stdout.strip().splitlines()[-1])}
+    samples = json.loads(r.stdout.strip().splitlines()[-1])
+    return {"ran": True, "ok": True, "path": str(out), "frames": len(samples), "samples": samples}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -324,6 +354,13 @@ def parse_inspect(stdout: str) -> dict[str, Any]:
     return out
 
 
+def inspect_result(result: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
+    report = parse_inspect(result["stdout"])
+    # ManimGX 0.1.1 uses exit 1 both for layout findings and for execution errors.
+    completed = result["returncode"] in (0, 1) and "duration_s" in report and bool(report["layout_summary"])
+    return completed, report
+
+
 def manimgx_version(cli: str) -> str | None:
     r = subprocess.run([cli, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.stdout.strip().split()[-1] if r.returncode == 0 else None
@@ -356,14 +393,32 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--preset", help="x264 preset for the final render")
     ap.add_argument("--no-validate", action="store_true")
     ap.add_argument("--no-types", action="store_true", help="skip the ty type check inside validation")
-    ap.add_argument("--decode", action="store_true", help="also decode every frame with PyAV (uv, network once)")
-    ap.add_argument("--contact-sheet", type=int, metavar="N", help="tile N frames sampled from the encoded final (or draft) video")
+    ap.add_argument("--expect-duration", type=float, metavar="SECONDS",
+                    help="require the inspected scene clock to match within 0.01 s")
+    ap.add_argument("--decode", action="store_true", help="require a full decode of the final (or draft) video")
+    contact = ap.add_mutually_exclusive_group()
+    contact.add_argument("--contact-sheet", type=int, metavar="N", help="tile N evenly spaced frames from the encoded video")
+    contact.add_argument("--contact-times", metavar="SECONDS", help="tile encoded frames at comma-separated times")
     ap.add_argument("--overwrite", action="store_true", help="replace existing outputs instead of numbering")
     ap.add_argument("--manifest", type=Path, help="manifest path (default: project or scene dir)")
     ap.add_argument("--title", help="title recorded in the manifest")
     ap.add_argument("--open", action="store_true", help="open the final (or draft) video when done")
     ap.add_argument("--json", action="store_true", help="print the manifest JSON at the end")
     args = ap.parse_args(argv)
+    contact_times = None
+    if args.contact_times is not None:
+        try:
+            contact_times = sorted(float(t) for t in args.contact_times.split(","))
+        except ValueError:
+            ap.error("--contact-times needs comma-separated seconds")
+        if any(not math.isfinite(t) or t < 0 for t in contact_times):
+            ap.error("--contact-times needs finite nonnegative seconds")
+    if args.contact_sheet is not None and args.contact_sheet < 1:
+        ap.error("--contact-sheet needs a positive frame count")
+    if args.skip_draft and not args.final and (args.decode or args.contact_sheet or contact_times):
+        ap.error("decode and contact sheets require a draft or final render")
+    if args.expect_duration is not None and (not math.isfinite(args.expect_duration) or args.expect_duration < 0):
+        ap.error("--expect-duration needs finite nonnegative seconds")
 
     scene_file = args.file.resolve()
     if not scene_file.is_file():
@@ -432,14 +487,21 @@ def main(argv: list[str] | None = None) -> int:
     # 2. native inspection (default sampling)
     sb = free_path(previews / f"{label}.storyboard.png", args.overwrite)
     r = run([cli, "inspect", *target, "-o", str(sb)], base)
-    if r["returncode"] not in (0, 1):  # 1 = layout problems, which are for review, not fatal
+    ok, parsed = inspect_result(r)
+    if not ok:
         stage("inspect", False, summary="scene failed to run", stderr=r["stderr"][-3000:] or r["stdout"][-3000:])
         print(r["stderr"][-3000:] or r["stdout"][-3000:])
         return finish(manifest, args, previews, base)
-    parsed = parse_inspect(r["stdout"])
     stage("inspect", True, summary=parsed.get("layout_summary"), command=r["command"], **parsed)
     print("    " + "\n    ".join(r["stdout"].strip().splitlines()[-12:]))
     manifest["duration_s"] = parsed.get("duration_s")
+    if args.expect_duration is not None:
+        measured = parsed["duration_s"]
+        matches = abs(measured - args.expect_duration) <= 0.01 + 1e-9
+        stage("duration", matches, expected_s=args.expect_duration, observed_s=measured,
+              tolerance_s=0.01, summary=f"scene {measured:g}s; expected {args.expect_duration:g}s ± 0.01s")
+        if not matches:
+            return finish(manifest, args, previews, base)
 
     # 2b. targeted moments and motion strips
     extra: list[tuple[str, list[str]]] = []
@@ -450,9 +512,11 @@ def main(argv: list[str] | None = None) -> int:
     for name, times in extra:
         out = free_path(previews / f"{label}.{name}.png", args.overwrite)
         r = run([cli, "inspect", *target, "-t", ",".join(times), "-o", str(out)], base)
-        ok = r["returncode"] in (0, 1)
-        stage(f"inspect:{name}", ok, summary=parse_inspect(r["stdout"]).get("layout_summary"), times=times,
-              storyboards=parse_inspect(r["stdout"]).get("storyboards"), command=r["command"])
+        ok, parsed = inspect_result(r)
+        summary = parsed["layout_summary"] if ok else (r["stderr"] or r["stdout"])[-1000:].strip()
+        stage(f"inspect:{name}", ok, summary=summary, times=times, command=r["command"], **parsed)
+    if failed:
+        return finish(manifest, args, previews, base)
 
     # 3. draft render
     if not args.skip_draft:
@@ -483,8 +547,6 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
-        if probe.get("ok") and args.decode:
-            probe["decode"] = decode_check(final)
         stage("final", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
               command=cmd, render_seconds=r["seconds"], probe=probe)
         if r["returncode"] == 0:
@@ -496,12 +558,19 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(r["stderr"][-3000:])
 
-    # 5. contact sheet from the encoded video
-    if args.contact_sheet and not failed:
-        video = manifest["outputs"].get("final", manifest["outputs"].get("draft"))
-        if video:
+    # 5. checks requested on the encoded deliverable (the final if there is one)
+    video = manifest["outputs"].get("final", manifest["outputs"].get("draft"))
+    if video and not failed:
+        if args.decode:
+            decoded = decode_check(Path(video["path"]))
+            video["probe"]["decode"] = decoded
+            ok_decode = bool(decoded.get("ok"))
+            summary = decoded.get("tool") or decoded.get("reason") or decoded.get("stderr", "")[-300:].strip()
+            stage("decode", ok_decode, summary=summary or ("decode completed" if ok_decode else "decode failed"),
+                  **{key: value for key, value in decoded.items() if key != "ok"})
+        if args.contact_sheet or contact_times:
             sheet = free_path(previews / f"{label}.contact.png", args.overwrite)
-            cs = contact_sheet(Path(video["path"]), sheet, args.contact_sheet)
+            cs = contact_sheet(Path(video["path"]), sheet, args.contact_sheet, contact_times)
             ok_sheet = bool(cs.pop("ok", False))
             stage("contact-sheet", ok_sheet, summary=cs.get("path") or cs.get("reason") or cs.get("stderr", "")[-300:], **cs)
             if ok_sheet:

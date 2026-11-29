@@ -4,6 +4,10 @@ No future releases are planned; this file records what exists.
 
 ## Unreleased
 
+- Sample encoded contact sheets at the requested presentation times, including held pictures,
+  and record the sampled timestamps in the manifest.
+- Check explicit scene duration and requested decode, and stop on incomplete native inspections.
+- Trace hard brief requirements to review evidence and compare targeted repairs at matched checkpoints.
 - Documented Codex installation, invocation, output review, updates and uninstallation.
 - Shortened the Codex picker label, quoted script paths in `SKILL.md`, and documented
   workarounds for restricted GPU, network and filesystem access in agent sandboxes.

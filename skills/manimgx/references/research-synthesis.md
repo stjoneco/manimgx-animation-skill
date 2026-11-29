@@ -91,3 +91,13 @@ runs it. What follows is what we kept, what we dropped, and why.
   Cinematic persist Markdown planning files and one manifest.
 - No sandboxing claims: scenes are local Python the user asked for; the validator screens
   obvious mistakes but is not a security boundary (the same caveat M2M states).
+
+## 6. What the motion and review code adds
+
+| Mechanism in Math-To-Manim | ManimGX adaptation |
+|---|---|
+| `src/mythos/motion/contracts.py` ties brief values to source phrases and checks the planned timing. `motion/qa.py` checks duration against the brief independently of the rendered timeline. | Carry hard requirements into the storyboard and use `--expect-duration` for a firm scene clock. Keep the existing MP4 closing-frame check separate. |
+| `src/mythos/motion/qa.py` selects checkpoints inside each beat. The visual QA prompt asks for the frames used to judge an item. | Use `--contact-times` to review decoded pictures at the decision points, with both requested time and presented-frame PTS recorded for variable-rate holds. |
+| `src/mythos/agents/motion-visual-qa.md` checks each brief item with expected and observed evidence. `src/astra/design.py` limits judgments to supplied evidence. | Record pass, fail or unverified for individual hard requirements. Sampled evidence cannot establish what happened in a gap. |
+| `src/mythos/motion/agent.py` keeps scene versions and diffs. `motion-repair.md` directs edits to named failures. The visual-improvement design proposes a content-preservation gate. | Keep the prior numbered render and compare the changed checkpoint plus one nearby passing checkpoint that the edit could affect. A short Markdown row is enough. |
+| `src/mythos/motion/pipeline.py` distinguishes unavailable QA, failed QA and a render error. | Make incomplete inspection and explicitly requested decode visible as failing stages. Continue through completed layout reports so the agent can review their findings. |
