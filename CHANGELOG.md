@@ -2,6 +2,17 @@
 
 No future releases are planned; this file records what exists.
 
+## Unreleased
+
+- Antigravity support: added `--agent {claude,codex,antigravity}` presets to `install.py`
+  (global `~/.gemini/config/skills/manimgx` and workspace `./.agents/skills/manimgx` for
+  Antigravity) with unit tests in `test_installer.py`.
+- Replaced `${CLAUDE_SKILL_DIR}` in runnable commands across `SKILL.md` and `references/`
+  with an agent-neutral `<skill-dir>` convention (retaining `${CLAUDE_SKILL_DIR}` in the
+  path note for Claude Code) and updated `compatibility` frontmatter.
+- Documented Antigravity installation, verification, invocation, output layout, and review
+  artifacts in `README.md`.
+
 ## 1.0.0 — 2026-11-28
 
 First public version (a single consolidated commit).

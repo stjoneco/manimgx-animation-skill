@@ -4,7 +4,7 @@ description: Plan, verify, write, inspect and render mathematical, scientific, e
 when_to_use: Triggers include "animate", "make a video/animation of", "visualize", "explain … with an animation", "manim", "manimgx", "render this scene", "Fourier/eigenvector/derivative/gradient descent animation", "turn this diagram into an animation", "port my manim scene".
 argument-hint: "[what to animate] [--quick|--cinematic] [duration] [aspect]"
 license: MIT (skill text and scripts); builds on the official ManimGX skill (MIT, Academa)
-compatibility: Claude Code with Bash; ManimGX 0.1.x (tested 0.1.1) via `uv tool install --python 3.14 manimgx`; Python 3.13+; Linux/macOS/Windows.
+compatibility: Claude Code, Antigravity, Codex (or any Agent Skills runtime with shell access); ManimGX 0.1.x (tested 0.1.1) via `uv tool install --python 3.14 manimgx`; Python 3.13+; Linux/macOS/Windows.
 metadata:
   tested_manimgx: "0.1.1"
   tested_on: "2026-11-27, Linux x86_64, integrated GPU via Vulkan; CI: Ubuntu with Mesa lavapipe (CPU)"
@@ -28,17 +28,18 @@ the video, its editable Python source, and (for larger work) the plan behind it.
 3. **Correct mathematics beats attractive pictures.** Compute geometry from the math; check
    nontrivial claims numerically or symbolically; never present an illustration as a proof.
 4. **Evidence, not assurance.** A render that exits 0 is not a reviewed video. Look at the
-   storyboard PNGs (Read tool) and mid-animation frames before claiming anything looks right.
+   storyboard PNGs (your file/image reading tool) and mid-animation frames before claiming anything looks right.
 5. **No external model APIs or keys** are needed. Narration with a paid voice is optional and
    needs the user's consent before any text leaves the machine.
 6. **Never overwrite user files** without asking; the pipeline numbers new outputs.
 
 ## Paths and commands in this file
 
-`${CLAUDE_SKILL_DIR}` is the folder containing this `SKILL.md` (Claude Code substitutes it; in
-other agents, resolve it yourself). Scripts are plain Python 3.10+ with no dependencies:
-run them with `python3` (or `python` / `py` on Windows). `$MANIMGX_PYTHON` overrides the
-interpreter the validator uses to check scenes.
+`<skill-dir>` is the folder containing this `SKILL.md` (in Claude Code, `${CLAUDE_SKILL_DIR}`
+expands to it; in Antigravity, Codex and other agents, use the directory of the `SKILL.md`
+you read). Scripts are plain Python 3.10+ with no dependencies: run them with `python3` (or
+`python` / `py` on Windows). `$MANIMGX_PYTHON` overrides the interpreter the validator uses
+to check scenes.
 
 ## 0. Environment (every session, ~5 s)
 
@@ -47,7 +48,7 @@ manimgx --version            # tested: 0.1.1
 ```
 
 Missing, failing, or a different version → run
-`python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py --render` (installs nothing; says what is
+`python3 <skill-dir>/scripts/doctor.py --render` (installs nothing; says what is
 wrong). Install with `uv tool install --python 3.14 manimgx`. If the version is not 0.1.1,
 follow "Version drift" in [references/troubleshooting.md](references/troubleshooting.md)
 before trusting the references. `no GPU adapter` = a sandbox hides the GPU: run outside it
@@ -98,7 +99,7 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [3D](references/three-dimensional-scenes.md),
   [simulations & updaters](references/simulations-and-updaters.md),
   [narration & audio](references/narration-and-audio.md).
-- **G. Static validation** — `python3 ${CLAUDE_SKILL_DIR}/scripts/validate_scene.py scene.py`
+- **G. Static validation** — `python3 <skill-dir>/scripts/validate_scene.py scene.py`
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX brace
   balance, keywords the installed version ignores, missing packages/assets, CE idioms, `ty` type
   check). Fix all errors; read every warning.
@@ -114,7 +115,7 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
 ## 3. Commands
 
 ```bash
-S=${CLAUDE_SKILL_DIR}/scripts
+S=<skill-dir>/scripts
 python3 $S/validate_scene.py scene.py                         # static checks + ty
 manimgx inspect scene.py MyScene                              # storyboard + timeline + 2D layout
 manimgx inspect scene.py MyScene -t 2.5,7.25,end -o moments.png
@@ -178,7 +179,7 @@ result); and any limitations. Open the video only if asked (`xdg-open`/`open`).
   (RK4 pendulum vs small-angle model), `derivative_of_sine.py` (a full Standard-mode film from
   the prompt "why is the derivative of sin x cos x": planning → microscope zoom tied to dθ →
   honest finite-step check). Read the closest one before writing a new scene.
-- Tests (re-run after upgrading ManimGX): `uv run -q --no-project --with pytest --with pyyaml python -m pytest ${CLAUDE_SKILL_DIR}/tests`.
+- Tests (re-run after upgrading ManimGX): `uv run -q --no-project --with pytest --with pyyaml python -m pytest <skill-dir>/tests`.
 
 Builds on the official ManimGX agent skill (academa-labs/manimgx `skills/manimgx`, MIT) and
 on architectural ideas from HarleyCoops/Math-To-Manim (MIT); see provenance.

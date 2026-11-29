@@ -103,7 +103,7 @@ or simply ask for an animation — the skill's description makes the agent load 
 | Python 3.10+ | runs the skill's scripts | standard library only |
 | [uv](https://docs.astral.sh/uv/) | recommended | type checks (`uvx ty`), sympy checks, PyAV decode/contact sheets in throwaway environments |
 | GPU (optional) | speed | Metal (macOS), Direct3D 12 (Windows), Vulkan (Linux). Linux wheels fall back to Mesa lavapipe on the CPU |
-| An agent that supports skills | runs the workflow | developed for Claude Code; the format follows the open [Agent Skills](https://agentskills.io) layout |
+| An agent that supports skills | runs the workflow | developed for Claude Code and verified in Antigravity; follows the open [Agent Skills](https://agentskills.io) layout |
 
 No API keys are required.
 
@@ -113,19 +113,42 @@ The skill is the folder [`skills/manimgx/`](skills/manimgx). Any agent that load
 `<skills-dir>/<name>/SKILL.md` can use it.
 
 ```bash
-python3 install.py                       # personal: ~/.claude/skills/manimgx
-python3 install.py --project             # this project only: ./.claude/skills/manimgx
-python3 install.py --dest <skills-dir>   # another agent's skills directory
-python3 install.py --link                # symlink, so `git pull` updates the skill
-python3 install.py --check               # only check manimgx and uv
+python3 install.py                               # personal (Claude Code): ~/.claude/skills/manimgx
+python3 install.py --project                     # this project (Claude Code): ./.claude/skills/manimgx
+python3 install.py --agent antigravity           # global (Antigravity): ~/.gemini/config/skills/manimgx
+python3 install.py --agent antigravity --project # this workspace (Antigravity): ./.agents/skills/manimgx
+python3 install.py --agent codex                 # personal (Codex): ~/.codex/skills/manimgx
+python3 install.py --dest <skills-dir>           # any other skills directory
+python3 install.py --link                        # symlink, so `git pull` updates the skill
+python3 install.py --check                       # only check manimgx and uv
 ```
 
 `install.py` never overwrites an existing installation unless you pass `--force`, and then it
 moves the old one to `skill-backups/` next to (not inside) the skills directory, so agents
 don't load the backup as a second skill. You can also copy `skills/manimgx` by hand.
 
-Paths inside `SKILL.md` use `${CLAUDE_SKILL_DIR}` (substituted by Claude Code). Other agents
-should read it as "the folder containing this `SKILL.md`".
+### Antigravity
+
+Antigravity loads global skills from `~/.gemini/config/skills/` (shared by Antigravity App,
+CLI and IDE) and workspace skills from `<workspace>/.agents/skills/`:
+
+```bash
+# Install globally (or add --project for ./.agents/skills/manimgx; add --link to follow git pull)
+python3 install.py --agent antigravity --force
+
+# Verify ManimGX and the installed skill
+python3 install.py --check
+python3 ~/.gemini/config/skills/manimgx/scripts/doctor.py --render
+```
+
+Start a new Antigravity conversation (or run `/skills reload` in Antigravity CLI), then test
+with a prompt such as `Animate why the derivative of sin(x) is cos(x).` or `/manimgx ...`.
+To update later, run `git pull` (if installed with `--link`) or re-run
+`python3 install.py --agent antigravity --force`. To uninstall, delete
+`~/.gemini/config/skills/manimgx` (or `./.agents/skills/manimgx`).
+
+Paths inside `SKILL.md` use `<skill-dir>` (resolved from the `SKILL.md` path in Antigravity,
+Codex and other agents; in Claude Code, `${CLAUDE_SKILL_DIR}` also expands to it).
 
 ## Usage
 
@@ -137,6 +160,15 @@ Ask in natural language; mention a mode, duration or aspect ratio if you care:
 - `Explain gradient descent using a three-dimensional loss surface.` → Standard (3D)
 - `Turn this diagram into an animation` + an image → reads the image first
 - `Port my manim scene to ManimGX` + a file → Conversion
+
+In Antigravity, the skill activates automatically from natural-language prompts via its
+`description`, or explicitly with `/manimgx <prompt>` (App and CLI). Name a mode
+(`Quick`, `Standard`, `Cinematic`, `Revision`, `Conversion`) to override the default choice.
+`manimgx render -o` is relative to the current working directory and writes the storyboard
+and `.srt` next to the MP4; `render_pipeline.py --project DIR` puts drafts and storyboards
+in `DIR/previews/`, the final MP4 in `DIR/output/`, and `DIR/manifest.json`. When reviewing
+a run in Antigravity, check the storyboard PNGs, contact sheet (when requested), final MP4,
+and `manifest.json`.
 
 The scripts also work on their own:
 
@@ -285,8 +317,8 @@ suite plus `doctor.py --render` on Ubuntu, macOS and Windows.
 - Videos are variable-frame-rate H.264 (held frames are stored once).
 - Scenes run in ManimGX's environment: extra packages (e.g. scipy) must be added with
   `uv tool install --python 3.14 manimgx --with scipy`.
-- The workflow was developed and exercised end to end with Claude Code; other agents can use
-  the files, but automatic activation depends on their skill loader.
+- The workflow was developed with Claude Code and verified end to end in Antigravity; other
+  agents can use the files, though automatic activation depends on their skill loader.
 - Quality depends on the agent following the process; the skill makes shortcuts visible
   (manifest, evidence rules) but cannot force taste.
 - Built and tested by AI agents for a student's own use; it has not been reviewed by
