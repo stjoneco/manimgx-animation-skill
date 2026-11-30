@@ -19,7 +19,9 @@ what a motion teaches, cut it.
 | MICROSCOPE | show a limit: zoom follows the shrinking parameter so the local picture keeps its size while the curve straightens | `frame.add_updater(lambda f: f.scale_to_fit_width(W0 * s()).move_to(P + (Z0 - P) * s()))` with `s = d/d0`; compensate stroke widths (see manimgx-api.md pitfalls 11–14); `examples/derivative_of_sine.py` |
 
 House rules: one camera move at a time; no camera motion while the viewer must read a
-new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly are.
+new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly are. For
+moving 2D cameras, remember `add_foreground_mobjects()` only raises draw order (it does not
+lock HUD text to the frame — pitfall 32).
 
 ## Timing (seconds, at normal pace)
 
@@ -60,5 +62,9 @@ path stays the same, only the clock changes.
 - Carry objects forward: `TransformFromCopy` from where a quantity came from to where it is
   used next (the viewer sees provenance).
 - Replace repetitive fade-in/fade-out with motion that carries meaning: shift, grow from the
-  thing that caused it, transform from a predecessor.
-- End on a composed tableau that summarizes the film; hold it.
+  thing that caused it, transform from a predecessor. Vary consecutive beat layouts and entry
+  rhythms (fast setup → slow reveal → pause to absorb) rather than repeating identical timing.
+- Annotation lifecycle: callouts, braces and highlight boxes **appear → hold → disappear**
+  when the point lands; never leave expired annotations stacked as clutter.
+- End on a composed tableau that summarizes the film; hold it (avoid ending on `FadeOut(all)`
+  unless explicitly asked, so the closing frame is informative rather than blank).

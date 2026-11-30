@@ -28,12 +28,28 @@ use the holds and spend motion on the relation that changes.
 Prefer **one continuous visual world** that grows (objects persist, move, and gain meaning)
 over a sequence of slides. Reset the stage only when the idea changes.
 
+- **Should I animate this?** If the idea is sequential ("first X, then Y causes Z"), animate the
+  transition; if you are only pointing at parts of one static object, keep the picture still and
+  shift focus with dimming or emphasis.
+- **Composite subjects**: decompose non-primitive subjects (mechanisms, circuits, solar systems,
+  architectures) into named geometric primitives before coding; never invent external image or
+  SVG paths the user did not supply.
+
 ## Narrative arc (Stage D)
 
-Choose an arc by the viewer's question. A “why” can compare a tempting prediction with the
-observed result. A “how” can show the operation and verify its outcome. A “what” can begin
-with two examples that establish the boundary of the definition. If the viewer needs to use a
-result early, state it early and use the rest of the film to explain or test it.
+Let the viewer's question choose the shape; there is no fixed place for the reveal. Put the
+answer where the viewer already has the evidence to see why.
+
+| The viewer asks… | Shape |
+|---|---|
+| why is this true? | a tempting prediction against the observed result, or the discovery arc below |
+| how do I do it? | the operation, then a check of its result (no hook needed) |
+| what is it? | two contrasting examples that fix the boundary, then the definition |
+| (needs the result early) | state it first, then use the film to explain or test it |
+
+Useful names for common shapes: mystery → resolution; wrong → less wrong → right ("what would
+you do?": try the naive idea, watch it fail, earn the fix); two perspectives → unity (geometry
+and algebra, then the link); build-up → payoff.
 
 Discovery arc (compress for short films):
 
@@ -68,3 +84,20 @@ camera · exact on-screen text/LaTeX · seconds · transition to next · narrati
 - At most one headline or two short text blocks at once; captions ≤ 14 words.
 - A beat whose only motion is text appearing is a slide: add the visual that the text is about,
   or cut the beat.
+
+## Algorithms, systems and papers
+
+- **Algorithms and data structures**: the state is computed geometry, like any other picture
+  (array cells, pointers, tree nodes placed from the data, not by hand). One operation per beat;
+  show the invariant the algorithm keeps as a live readout (binary search: "target is in
+  [lo, hi]"), and assert it in code so inspect checks it every frame. Show the cost growing
+  (comparisons, steps) when the point is efficiency.
+- **System / architecture diagrams**: a few clear components beat many abbreviated boxes
+  (merge "X" and "process X's output" into one). Build progressively, show data flowing with a
+  moving dot or `ShowPassingFlash`, and zoom into one module, then return to the overview.
+- **Papers**: spend the time on problem → core mechanism → key evidence → takeaway. Skip
+  related work, hyperparameter lists, full proofs and large tables unless the user asks.
+- **Creative divergence (opt-in)**: only when the user asks for an experimental or distinctive
+  treatment, question one default assumption (invert the viewpoint, start from the edge case,
+  contrast a physical analogy with the abstract map) before locking the storyboard. The result
+  must still pass the proves-vs-illustrates test.

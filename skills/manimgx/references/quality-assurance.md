@@ -70,6 +70,15 @@ A failed stage with `error_kind: "environment"` is not a scene defect: report it
 
 - Never fix crowding by deleting a required formula, idea or beat, or by pushing it off frame:
   change spacing, scale, camera, plates, or split the beat.
+- **Timestamp-first user feedback**: when a user flags an issue at a timestamp (e.g. `1:15`),
+  look at that exact moment first (`render_pipeline.py scene.py Scene --times 1:15 --skip-draft`;
+  add `--contact-times 1:15` to a draft or final run to see it in the encoded video) and read
+  the image before editing code.
+- **Introspect before patching API errors**: on `AttributeError` or `TypeError`, read the
+  validator's "did you mean" names, then check the real signature in the scene interpreter
+  (`$PY -c "import inspect, manimgx as m; print(inspect.signature(m.Axes))"`) instead of
+  guessing parameter names. Never repeat an edit that already failed (retry policy:
+  animation-pipeline.md).
 - Change only what failed. Keep the previous numbered render, then compare the same moments
   before and after the fix plus one nearby beat that passed and the edit could affect.
 

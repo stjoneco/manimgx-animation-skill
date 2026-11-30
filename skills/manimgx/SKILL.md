@@ -1,8 +1,6 @@
 ---
 name: manimgx
-description: Plan, verify, write, inspect and render mathematical, scientific, educational and technical animations as MP4 videos with ManimGX (`import manimgx as m`; Manim CE-style API on a Rust/GPU engine). Use when asked to animate, visualize or explain a math, physics, CS, engineering or data concept as a video, explainer, 3Blue1Brown-style film, slide-style presentation or narrated lesson; to turn equations, proofs, derivations, papers, diagrams, sketches or images into an animation; for 2D/3D scenes, graphs, surfaces, vector fields, linear maps, simulations; to fix or improve an existing ManimGX scene or video; or to convert Manim Community (ManimCE) code to ManimGX.
-when_to_use: Triggers include "animate", "make a video/animation of", "visualize", "explain … with an animation", "manim", "manimgx", "render this scene", "Fourier/eigenvector/derivative/gradient descent animation", "turn this diagram into an animation", "port my manim scene".
-argument-hint: "[what to animate] [--quick|--cinematic] [duration] [aspect]"
+description: ManimGX animation videos (MP4) for math, science and technical ideas — plan, verify, write, inspect and render them with `import manimgx as m` (Manim CE-style API on a Rust/GPU engine). Use to animate, visualize or explain a math, physics, CS, engineering or data concept as a video, explainer, 3Blue1Brown-style film, slide-style presentation or narrated lesson; to turn equations, proofs, derivations, papers, diagrams, sketches or images into an animation; for 2D/3D scenes, graphs, surfaces, vector fields, linear maps, simulations, algorithms; to fix or improve an existing ManimGX scene or video; or to convert ManimCE or ManimGL code to ManimGX. Triggers include "animate", "make a video/animation of", "visualize", "explain … with an animation", "manim", "manimgx", "render this scene", "Fourier/eigenvector/derivative/gradient descent animation", "turn this diagram into an animation", "port my manim scene".
 license: MIT (skill text and scripts); builds on the official ManimGX skill (MIT, Academa)
 compatibility: Claude Code, Antigravity, Codex (or any Agent Skills runtime with shell access); ManimGX 0.1.x (tested 0.1.1) via `uv tool install --python 3.14 manimgx`; Python 3.13+; Linux/macOS/Windows.
 metadata:
@@ -29,6 +27,7 @@ the video, its editable Python source, and (for larger work) the plan behind it.
    nontrivial claims numerically or symbolically; never present an illustration as a proof.
 4. **Evidence, not assurance.** A render that exits 0 is not a reviewed video. Look at the
    storyboard PNGs (your file/image reading tool) and mid-animation frames before claiming anything looks right.
+   If you cannot view images, say so, mark visual checks "unverified" and give the user the files to look at.
 5. **No external model APIs or keys** are needed. Narration with a paid voice is optional and
    needs the user's consent before any text leaves the machine.
 6. **Never overwrite user files** without asking; the pipeline numbers new outputs.
@@ -65,8 +64,8 @@ Pick from the request; say which one you chose in one line. The user can overrid
 | **Quick** | one idea, ≤ ~20 s, "show me", a single graph/shape/formula | A (brief) → F → G → H → J | `scene.py`, video |
 | **Standard** (default for "explain/teach X") | complete short lesson, 30–90 s | A → J, draft review | + `planning/storyboard.md`, manifest |
 | **Cinematic** | "cinematic", film, research visualization, complex 3D, > 90 s, multi-act | A → J at full depth, multiple inspection passes, art-direction doc | full `planning/`, manifest, contact sheets |
-| **Revision** | existing scene/video to improve | read source + inspect existing → change only what's asked → H → I → J | updated source, new numbered outputs |
-| **Conversion** | user's ManimCE code → ManimGX | [references/compatibility.md](references/compatibility.md) audit → F → G → H → J | converted `scene.py`, list of behavior changes |
+| **Revision** | existing scene/video to improve | read source + inspect existing (a time the user names first: `--times M:SS`) → change only what's asked → H → I → J | updated source, new numbered outputs |
+| **Conversion** | user's ManimCE/ManimGL code → ManimGX | [references/compatibility.md](references/compatibility.md) audit → F → G → H → J | converted `scene.py`, list of behavior changes |
 
 Ask the user only about decisions you cannot default (e.g. narration with a paid voice,
 target audience when it changes the whole film). Otherwise assume: 1920×1080, 60 fps, 16:9,
@@ -79,8 +78,8 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
 - **A. Intent** — learner, prior knowledge, the one *core claim* the viewer should leave with,
   scope in/out, duration, aspect, narration. Vague topic → develop an explanation first.
   Images/papers/sketches → read them and describe their math before designing.
-  List hard requirements (exact values, wording, order, prohibitions) apart from your own
-  defaults; each becomes an acceptance check. Template: [templates/concept-analysis.md](templates/concept-analysis.md).
+  List hard requirements (exact values, wording, order, prohibitions, a method or proof the
+  user named) apart from your own defaults; each becomes an acceptance check. Template: [templates/concept-analysis.md](templates/concept-analysis.md).
 - **B. Mathematics** — reverse knowledge tree from the core claim to what the audience owns;
   definitions, assumptions, equations, invariants, edge cases, misconceptions; verify with
   numbers/sympy. [references/mathematical-reasoning.md](references/mathematical-reasoning.md),
@@ -96,7 +95,8 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [templates/visual-style.md](templates/visual-style.md).
 - **F. Implementation** — [templates/scene-plan.md](templates/scene-plan.md) maps beats to code.
   Write typed, deterministic, frame-rate-independent code; module-level constants for
-  palette and geometry; `assert` the math the picture depends on. Topic references:
+  palette and geometry; `assert` the math the picture depends on, including invariants of
+  moving objects inside their `always_redraw` builders (inspect runs them every frame). Topic references:
   [typesetting](references/mathematical-typesetting.md),
   [geometry & graphs](references/geometry-and-graphs.md),
   [3D](references/three-dimensional-scenes.md),
@@ -104,16 +104,19 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [narration & audio](references/narration-and-audio.md).
 - **G. Static validation** — `python3 "${CLAUDE_SKILL_DIR}/scripts/validate_scene.py" scene.py`
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX braces,
-  command arguments, `\begin`/`\end` and `$` pairs, keywords the installed version ignores,
-  missing packages/assets, CE idioms, `ty` type check). Fix all errors; read every warning.
+  command arguments, `\begin`/`\end` and `$` pairs, `MathTypst` `$`, `self.say` brackets,
+  `DecimalNumber` animation, 2-number points, unseeded randomness, keywords the installed
+  version ignores, missing packages/assets, CE/GL idioms, `ty` type check). Fix all errors;
+  read every warning.
 - **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
   then the middle of every play (`render_pipeline.py --midpoints`) and `-t` moments for camera
-  moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output. 3D
-  gets no layout checks: check it visually. [references/quality-assurance.md](references/quality-assurance.md).
+  moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output; a
+  pipeline stage marked `[warn]` found problems and is not a pass. 3D gets no layout checks:
+  check it visually. [references/quality-assurance.md](references/quality-assurance.md).
 - **I. Draft & iterate** — draft at the delivery aspect; review motion
   with `--sequence START:END:N` strips; fix the smallest cause without deleting required math,
-  then re-check that moment and its neighbours. `error_kind: "environment"` → report, don't
-  edit the scene. Bounded: stop and report after 3 rounds on the same defect.
+  then re-check that moment and its neighbours. `error_kind` other than `"scene"`
+  (environment, resource, timeout) → report or change settings, don't edit the scene. Bounded: stop and report after 3 rounds on the same defect.
 - **J. Final & deliver** — final render (default 1920×1080/60), playable-MP4 probe, manifest,
   open it if asked, report paths. Firm runtime → `--expect-duration`; check named moments of
   the encoded video with `--contact-times`. [references/rendering-and-export.md](references/rendering-and-export.md).
@@ -144,15 +147,18 @@ python3 "$S/doctor.py" --render                                 # environment pr
   pillow, networkx, svgelements, skia-pathops only). Anything else (scipy, sympy…) must be
   added with `uv tool install --python 3.14 manimgx --with scipy` or computed with numpy.
 - LaTeX is translated to Typst: no `\usepackage`, `\def`, TexTemplate. Raw strings always.
-  `{{…}}` around anything containing braces is split wrongly on 0.1.1: pass separate strings.
+  `{{…}}` around anything containing braces is split wrongly on 0.1.1: pass separate strings
+  (or `m.MathTypst` named groups for colouring, not derivations: mathematical-typesetting.md).
+- `Transform` interpolates points: a rigid shape moved between two states shrinks on the way.
+  Move rigid things with `Rotate`/`shift` or one tracker (geometry-and-graphs.md).
+- `DecimalNumber.animate.set_value` morphs digit shapes: use `m.ChangeDecimalToValue`. Text
+  defaults to white even on a light background: set a dark `color` explicitly.
 - Render sizes must be even (`-r 1280x720`); the MP4 lasts the scene rounded up to the frame
   grid plus one closing frame, and holds are stored as long frames.
 - 3D text: `self.add_fixed_in_frame_mobjects(mob); self.remove(mob)` then animate it in;
   give text a dark plate (`BackgroundRectangle`) because surfaces and axes can draw across it.
-- `always_redraw` mobjects are rebuilt every frame, so `FadeIn` cannot style them: fade in a
-  static copy, then swap. `Indicate` on a scattered group scales the whole group: indicate
-  each member.
-- Curves drawn on a surface need a small normal offset (≈0.03) or depth testing hides them.
+- `always_redraw` + `FadeIn`, `Indicate` on scattered groups, curves on surfaces: see
+  manimgx-api.md pitfalls 2–3 and three-dimensional-scenes.md.
 - Inspection samples play/wait endings only, checks 2D only, and exits 1 for layout problems
   (notes don't count) **and** for scene errors. A collision *during* a move passes default
   inspection: use `--midpoints` and `-t` moments for every important motion. There is no
@@ -166,8 +172,6 @@ python3 "$S/doctor.py" --render                                 # environment pr
   (its default 0.75 fails), or a separate `BackgroundRectangle(fill_opacity=0.9, buff≥0.04)` drawn
   before the text (it must cover the text plus 0.03 units). At deep zoom that fixed 0.03 *world*
   padding reports crossings that are not visible; plates fix both the risk and the noise.
-- Output is variable-frame-rate H.264: held frames are stored once with long durations
-  (fewer frames than duration × fps is normal).
 
 ## 5. Deliver
 

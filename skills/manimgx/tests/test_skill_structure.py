@@ -26,17 +26,18 @@ def test_frontmatter_fields():
     fm = frontmatter()
     assert fm["name"] == "manimgx"
     assert re.fullmatch(r"[a-z0-9-]+", fm["name"])
-    # Antigravity and Codex trigger on `description` alone (Agent Skills limit: 1024 chars);
-    # Claude Code caps description + when_to_use at 1536.
+    # Only the fields of the Agent Skills spec, so strict validators accept the skill and every
+    # runtime sees the trigger phrases (they live in `description`, not in a vendor field).
+    allowed = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
+    assert set(fm) <= allowed, set(fm) - allowed
     desc = fm["description"]
     assert 200 < len(desc) <= 1024, len(desc)
-    assert len(desc + fm.get("when_to_use", "")) <= 1536
-    for word in ("ManimGX", "animat", "video", "ManimCE"):
+    assert len(fm.get("compatibility", "")) <= 500
+    # Some runtimes list only the first ~60 characters (Hermes Agent clips at 60).
+    assert "ManimGX" in desc[:60] and "video" in desc[:60].lower()
+    for word in ("animat", "ManimCE", "Triggers include"):
         assert word.lower() in desc.lower(), word
     assert isinstance(fm.get("metadata", {}), dict)
-    known = {"name", "description", "when_to_use", "argument-hint", "license", "compatibility", "metadata",
-             "allowed-tools", "disable-model-invocation", "user-invocable", "model", "effort"}
-    assert set(fm) <= known, set(fm) - known
 
 
 def test_skill_md_is_concise():

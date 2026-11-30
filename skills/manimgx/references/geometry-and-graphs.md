@@ -14,6 +14,29 @@
   move the *same* polygon objects with `shift`/`rotate(angle, about_point=…)` instead of
   morphing outlines, so the viewer sees that nothing changed shape. Morph (`Transform`) only when
   the change itself is the mathematics (shear, scaling).
+- **Keep invariants true during the move, not only at its ends.** `Transform` interpolates
+  points in straight lines: a length-2 rod turned a quarter turn by `Transform` is 1.41 long
+  halfway (measured on 0.1.1); `Rotate` keeps it at 2. Drive anything with a claimed invariant
+  (length, area, angle, contact, "stays on the circle") from one tracker or a rigid move, and
+  assert the invariant where it is built:
+
+  ```python
+  theta = m.ValueTracker(0.0)
+
+  def rod() -> m.Line:
+      end = L * np.array([np.cos(theta.get_value()), np.sin(theta.get_value()), 0.0])
+      line = m.Line(m.ORIGIN, end)
+      assert abs(line.get_length() - L) < 1e-6  # checked at every frame by `manimgx inspect`
+      return line
+
+  self.add(m.always_redraw(rod))
+  self.play(theta.animate.set_value(np.pi / 2), run_time=2)
+  ```
+
+  `manimgx inspect` runs scene code at every frame (only layout checks are sampled), so such
+  asserts cost nothing and catch a mid-move error the storyboard would not show. Do not put
+  the check in an updater of the mobject being transformed: its updaters pause during the
+  `Transform`.
 - Layering: later-added mobjects draw on top; `set_z_index(k)` overrides (labels at 2,
   moving fills at 0, highlight boxes at −1).
 

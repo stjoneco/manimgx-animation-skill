@@ -37,15 +37,19 @@ itself: it will be reviewed by the user, reused by a later stage, or needed to r
 ```
 
 Inside an existing user workspace, adapt: put the project in a new folder named for the topic
-unless the user named a place. Never overwrite their files; the pipeline numbers outputs
-(`X-2.mp4`, `manifest-2.json`) unless `--overwrite`. Evidence belongs to its own run.
+unless the user named a place. When the film is about code in an existing software repository,
+read the user's files in place and write animation artifacts outside that repository (or in a
+folder they chose or git ignores) so their `git status` stays clean. Never overwrite their
+files; the pipeline numbers outputs (`X-2.mp4`, `manifest-2.json`) unless `--overwrite`.
+Evidence belongs to its own run.
 
 ## Stage contracts (what "done" means)
 
 - **A**: one sentence core claim; audience and what they already own; in/out of scope;
   duration (default 30–90 s Standard), aspect (16:9), narration yes/no; for each input
   image/paper: what it shows mathematically, and what must be preserved. Hard requirements
-  (exact values, wording, order, prohibitions), each with the phrase it came from, apart from
+  (exact values, wording, order, prohibitions, a method or proof the user named), each with
+  the phrase it came from, apart from
   defaults you chose; give them IDs that the storyboard's acceptance checks reuse.
 - **B**: reverse knowledge tree with a spine; every on-screen equation written once, correct;
   every number shown computed by code; proves-vs-illustrates stated; checks recorded with
@@ -54,8 +58,9 @@ unless the user named a place. Never overwrite their files; the pipeline numbers
 - **D**: each beat has objective, math, objects, layout (which screen region), animation
   sequence, camera, text, seconds, transition. Total within ±15 % of the target duration.
 - **E**: palette with semantic roles; font sizes; max simultaneous text; camera rules.
-- **F**: code follows the scene plan; constants at top; helper functions for repeated
-  constructions; `assert`s for the math the picture relies on; deterministic.
+- **F**: code follows the scene plan; constants at top; shared helper functions/mobjects built
+  first so repeated constructions stay consistent across beats; `assert`s for the math the
+  picture relies on; deterministic.
 - **G**: `validate_scene.py` OK (no errors; warnings read and either fixed or justified).
 - **H**: storyboards *read*; every layout problem fixed or explained; mid-animation
   moments inspected for each transform/camera move in the beats that matter.

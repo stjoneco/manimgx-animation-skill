@@ -27,7 +27,10 @@ layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 | final has fewer frames than duration×fps | variable frame rate (held frames once) | expected |
 | Windows: `UnicodeEncodeError: 'charmap'` from `manimgx inspect`/`render` when output is piped | ManimGX 0.1.1 prints non-cp1252 characters (θ, →) to a legacy code page | set `PYTHONUTF8=1` (the skill's scripts do this for their child processes) |
 | `width and height must be even and positive` | odd render size | use even sizes (`1280x720`, `1080x1920`) |
-| a `{{…}}` part looks cut, or a colored term is wrong | nested braces in `{{…}}`, or `tex_to_color_map` cut a command | pass separate strings / color by index (manimgx-api.md 17–18) |
+| a `{{…}}` part looks cut, or a colored term is wrong | nested braces in `{{…}}`, or `tex_to_color_map` cut a command | pass separate strings, color by index, or use `MathTypst("{{ expr : tag }}").select("tag")` (manimgx-api.md 17–18) |
+| `MathTypst` shows literal `x^2`, or raises `unknown variable: PF` | outer `$…$` exits math mode; multi-letter names need quotes in Typst | remove outer `$…$`; quote multi-letter names (`"PF"`) (manimgx-api.md 28) |
+| `DecimalNumber` morphs blobs instead of counting | `num.animate.set_value(target)` interpolates glyph shapes | use `m.ChangeDecimalToValue(num, target)` or a `ValueTracker` + updater (manimgx-api.md 29) |
+| `FadeIn` inside `self.say()` takes 4–5 seconds | bracketless animations stretch to the full spoken span | put `[]` at the trigger word (`self.say("[]Now…", m.FadeIn(x, run_time=0.6))`) (manimgx-api.md 30) |
 | `manimgx` works in your terminal but not for the agent | agent shell lacks `~/.local/bin` on PATH | the scripts also look in uv's tool bin dir and `~/.local/bin`; `doctor.py` says which |
 | a keyword "has no effect" and the validator says *accepted but ignored* | CE compatibility parameter | use the ManimGX way (see the warning; e.g. `set_fill_by_value` for Surface colors) |
 | preview fails headless | needs a display | use inspect/render |
