@@ -3,11 +3,14 @@
 import ast
 import json
 import re
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from conftest import EXAMPLES, SKILL
+from validate_scene import manimgx_python
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
@@ -91,3 +94,26 @@ def test_scripts_have_cli_help():
     for name in ("doctor.py", "validate_scene.py", "render_pipeline.py"):
         src = (SKILL / "scripts" / name).read_text(encoding="utf-8")
         assert "argparse" in src and '__name__ == "__main__"' in src, name
+
+
+@pytest.mark.render
+def test_documented_manimgx_names_exist():
+    """Every `m.<Name>` mentioned in SKILL.md, references and templates exists in the installed
+    ManimGX. Matches every mention, not only backticked ones: code-like text such as
+    `m.Fal(model, …)` must be checked too."""
+    py = manimgx_python(None)
+    assert py, "the manimgx tool's Python was not found"
+    out = subprocess.check_output([py, "-c", "import json, manimgx as m; print(json.dumps(dir(m)))"],
+                                  text=True, encoding="utf-8")
+    exports = set(json.loads(out))
+    placeholders = {"X", "y", "Name"}
+    files = [SKILL / "SKILL.md", *sorted(SKILL.glob("references/*.md")), *sorted(SKILL.glob("templates/*"))]
+    seen: set[str] = set()
+    missing: list[str] = []
+    for doc in files:
+        for name in sorted(set(re.findall(r"\bm\.([A-Za-z_][A-Za-z0-9_]*)", doc.read_text(encoding="utf-8")))):
+            seen.add(name)
+            if name not in exports and name not in placeholders:
+                missing.append(f"{doc.name}: m.{name}")
+    assert len(seen) > 40, "the pattern stopped matching the documentation"
+    assert not missing, f"documented names missing from the installed manimgx: {missing}"

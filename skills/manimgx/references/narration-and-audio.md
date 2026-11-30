@@ -17,7 +17,7 @@ Silent films are the default. Narration is optional and never requires a paid se
   times). Re-renders do not speak again. **Replacing a cached audio file with a recording of
   the same words** makes ManimGX re-time the words from that audio. (T: cache created)
 - `render` writes captions from speech (and `add_subcaption`) as `.srt` beside the video. (T)
-- Built-in TTS: `m.Fal(...)` (fal.ai; default ElevenLabs Eleven v3) needs `FAL_KEY`. It sends the
+- Built-in TTS: `m.voices.Fal(...)` (fal.ai; default ElevenLabs Eleven v3) needs `FAL_KEY`. It sends the
   script text to a third party: **ask the user before using it**, never set or print keys.
 
 ## Keyless workflows (tested)

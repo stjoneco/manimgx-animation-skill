@@ -88,7 +88,7 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
 - Updaters: `ValueTracker` (T), `mob.add_updater(f)` with `f(mob)` or `f(mob, dt)` (T),
   `m.always_redraw(factory)` (T), `clear_updaters()` (T). `UpdateFromAlphaFunc` (D).
 - Sound/voice: `m.Sound(path)`, `self.add_sound(sound)`, `self.say(script, *anims, voice=)`,
-  `m.Speech(source, text=, words=, rate=)`, `m.voices.Word(text, start, end)`, `m.Fal(model, …)`
+  `m.Speech(source, text=, words=, rate=)`, `m.voices.Word(text, start, end)`, `m.voices.Fal(model, …)`
   (T for say with a custom voice and with a recording; Fal not exercised: needs a key).
 
 ## Pitfalls verified on 0.1.1
