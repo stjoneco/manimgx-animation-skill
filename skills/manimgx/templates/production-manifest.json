@@ -27,7 +27,7 @@
     "contact_sheet": "previews/GeometricProof.contact.png"
   },
   "validation_notes": {
-    "rubric": {"mathematics": 0.9, "pedagogy": 0.85, "visual_design": 0.85, "implementation": 0.9},
+    "findings": [],
     "evidence": [
       "previews/GeometricProof.storyboard-3.png #18: rectangles b² and a² fill c² exactly",
       "previews/GeometricProof.moments.png t=12.2s: mid-shear keeps the top edge on its line"

@@ -85,10 +85,10 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   definitions, assumptions, equations, invariants, edge cases, misconceptions; verify with
   numbers/sympy. [references/mathematical-reasoning.md](references/mathematical-reasoning.md),
   [templates/mathematical-verification.md](templates/mathematical-verification.md).
-- **C. Visual concept** — the strongest picture for each idea (geometry, motion, transform,
-  surface, simulation…), not decorated equations. [references/visual-storytelling.md](references/visual-storytelling.md).
+- **C. Visual concept** — pick what the viewer must notice. Hold references still and animate
+  the change that makes the claim visible. [references/visual-storytelling.md](references/visual-storytelling.md).
 - **D. Storyboard** — beats with objective, on-screen objects, layout, animation, camera,
-  text, timing, transition. One new idea per beat; the revelation near 60–70 %.
+  text, timing, transition. Put the answer where the viewer has enough evidence to see why.
   [templates/storyboard.md](templates/storyboard.md).
 - **E. Art direction & choreography** — semantic color identities, type sizes, composition,
   camera grammar, pacing. [references/art-direction.md](references/art-direction.md),
@@ -106,11 +106,10 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX braces,
   command arguments, `\begin`/`\end` and `$` pairs, keywords the installed version ignores,
   missing packages/assets, CE idioms, `ty` type check). Fix all errors; read every warning.
-- **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
-  then the middle of every play (`render_pipeline.py --midpoints`) and `-t` moments for camera
-  moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output. 3D
-  gets no layout checks. [references/quality-assurance.md](references/quality-assurance.md).
-- **I. Draft & iterate** — `render_pipeline.py --midpoints` draft at 1280×720/30; review motion
+- **H. Native inspection** — `manimgx inspect scene.py Scene` → read the storyboard sheets.
+  Sample risky parts of moves with `-t`; use `--midpoints` for broad coverage. Exit 1 can
+  report layout or execution. Check 3D visually. [references/quality-assurance.md](references/quality-assurance.md).
+- **I. Draft & iterate** — draft at the delivery aspect; review motion
   with `--sequence START:END:N` strips; fix the smallest cause without deleting required math,
   then re-check that moment and its neighbours. `error_kind: "environment"` → report, don't
   edit the scene. Bounded: stop and report after 3 rounds on the same defect.

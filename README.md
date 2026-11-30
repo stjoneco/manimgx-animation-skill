@@ -290,7 +290,7 @@ project re-implements its strongest ideas for a different engine and a different
 | Narration | manim-voiceover style | `self.say()` with offline timing voice or recordings |
 
 Adopted ideas (re-expressed, not copied): the reverse knowledge tree and "spine"; one idea per
-act with question-driven segues and the revelation at ~60–70 %; semantic color identities
+act with question-driven segues and an earned reveal; semantic color identities
 ("color is the cast list"); computed geometry and honest pictures; a camera grammar where every
 zoom-in gets a pull-back; formula cards over 3D; evidence-cited review where stills are not
 proof of motion; bounded, local repair; manifests bound to output hashes. Details:

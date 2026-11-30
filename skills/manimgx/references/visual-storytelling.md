@@ -2,8 +2,10 @@
 
 ## Choosing the representation (Stage C)
 
-Pick the picture in which the mathematical *relation* is visible, then make the motion carry
-the argument. Decoration is not representation.
+Choose the simplest picture that exposes the relation. Ask what the viewer could learn from
+the motion that the two end states alone would hide. Keep labels, axes and reference shapes
+still while they provide that comparison. If two held states answer the question more clearly,
+use the holds and spend motion on the relation that changes.
 
 | The idea is about… | Strong representations (ManimGX tools) |
 |---|---|
@@ -28,7 +30,12 @@ over a sequence of slides. Reset the stage only when the idea changes.
 
 ## Narrative arc (Stage D)
 
-Default skeleton (compress for short films):
+Choose an arc by the viewer's question. A “why” can compare a tempting prediction with the
+observed result. A “how” can show the operation and verify its outcome. A “what” can begin
+with two examples that establish the boundary of the definition. If the viewer needs to use a
+result early, state it early and use the rest of the film to explain or test it.
+
+Discovery arc (compress for short films):
 
 1. **Hook** — an intriguing image or question (≤ 5 s). No title cards longer than 2 s.
 2. **Problem** — what we want to know, stated visually.
@@ -36,8 +43,7 @@ Default skeleton (compress for short films):
 4. **Exploration** — let the viewer see the pattern before the formula.
 5. **Development** — one new idea per beat; each beat opens with the question the previous
    one planted ("curiosity is the only legal segue").
-6. **Revelation** — the central insight, at ~60–70 % of the runtime, given the slowest,
-   clearest motion and a hold.
+6. **Revelation** — give the central insight the motion and reading time it needs.
 7. **Demonstration** — the result applied/checked (numbers, a second example).
 8. **Conclusion** — the core claim, earned, in one line; a held final frame (≥ 2 s).
 
