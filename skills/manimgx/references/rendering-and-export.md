@@ -18,6 +18,10 @@
   Read the output before deciding whether to fix layout or code.
 - Default export 1920×1080 at 60 fps; draft `-r 1280x720 --fps 30`; tall `-r 1080x1920`;
   square `-r 1080x1080`. File-level: `m.config.pixel_width, m.config.pixel_height = 1080, 1920`.
+  On 0.1.1, `inspect` uses the file's configuration and `render -r` can override it.
+  For portrait or square delivery, set the file-level aspect, match the draft aspect to
+  the final, and review the render's own storyboard and layout findings. Landscape
+  inspection can miss text clipped in a portrait render.
 - Quality: `--crf 18` for visibly cleaner gradients (larger file); `--preset slow` for smaller
   files at the same quality. Surfaces/gradients compress worse than flat 2D (11.5 MB vs
   ~0.6 MB for 25 s films in testing).
@@ -40,6 +44,7 @@ prints paths:
 - `--expect-duration 12` fails before encoding unless the scene clock is 12 s ± 0.01 s (for a
   firm brief; approximate briefs use the storyboard's tolerance).
 - `--final [--final-res 1920x1080 --final-fps 60 --crf 18 --preset slow]`, `--skip-draft`
+  Draft and final stages each record their render storyboard and layout findings.
 - `--decode` must decode every frame of the final (or the draft if there is no final), with a
   system FFmpeg or GStreamer if present (offline), otherwise PyAV via uv (network on first
   use); no decoder, or a failed decode, fails the run.

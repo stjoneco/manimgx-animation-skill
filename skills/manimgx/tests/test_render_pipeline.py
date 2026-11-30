@@ -87,6 +87,37 @@ def test_presentation_samples_use_the_held_frame_and_keep_the_tail():
     ]
 
 
+@pytest.mark.parametrize("kind", ["draft", "final"])
+def test_render_layout_evidence_stays_separate_from_inspection(tmp_path, monkeypatch, capsys, kind):
+    scene = tmp_path / "scene.py"
+    scene.touch()
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+
+    def run(cmd, _):
+        if cmd[1] == "inspect":
+            stdout = "scene.py: Demo, 1.00 s, 1 play\nlayout: no problems in 1 sample\n"
+        else:
+            Path(cmd[cmd.index("-o") + 1]).write_bytes(b"video")
+            stdout = ("portrait.mp4  1.00 s, 216x384 at 20 fps\n"
+                      "storyboard: portrait.storyboard.png\nlayout: 1 problem\n"
+                      "  [1] t=1s (scene.py:7) Text: past the right edge\n")
+        return {"returncode": 0, "stdout": stdout, "stderr": "", "command": cmd, "seconds": 0}
+
+    monkeypatch.setattr(pipeline, "run", run)
+    monkeypatch.setattr(pipeline, "probe_mp4", lambda _: {"ok": True})
+    monkeypatch.setattr(pipeline, "expectation_problems", lambda *_: [])
+    options = ["--skip-draft", "--final"] if kind == "final" else []
+    assert pipeline.main([str(scene), "--no-validate", "--project", str(tmp_path), *options]) == 0
+    manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert not manifest["stages"]["inspect"]["layout_problems"]
+    render = manifest["stages"][kind]
+    assert render["storyboards"] == ["portrait.storyboard.png"]
+    assert render["layout_summary"] == "1 problem"
+    assert "past the right edge" in render["layout_problems"][0]
+    assert "past the right edge" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("targeted", [False, True])
 def test_pipeline_stops_when_inspect_does_not_finish(tmp_path, monkeypatch, targeted):
     scene = tmp_path / "scene.py"
