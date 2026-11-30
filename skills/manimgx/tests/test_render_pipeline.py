@@ -80,6 +80,34 @@ layout: 1 problem, 1 note (likely meant)
     assert len(p["layout_problems"]) == 1 and len(p["layout_notes"]) == 1
 
 
+@pytest.mark.parametrize("overwrite", [False, True])
+def test_manifests_keep_review_with_its_run(tmp_path, monkeypatch, overwrite):
+    scene = tmp_path / "scene.py"
+    scene.write_text("# revised scene\n", encoding="utf-8")
+    manifest_path = tmp_path / "review.json"
+    old = {"source": {"sha256": "old"}, "title": "Old title",
+           "validation_notes": {"evidence": ["old render"]}, "known_limitations": ["old blank frame"]}
+    manifest_path.write_text(json.dumps(old), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+    monkeypatch.setattr(pipeline, "run", lambda cmd, _: {
+        "returncode": 0, "command": cmd, "stderr": "",
+        "stdout": "scene.py: Demo, 1.00 s, 1 play\nlayout: no problems in 1 sample\n",
+    })
+
+    options = ["--overwrite"] if overwrite else []
+    assert pipeline.main([str(scene), "--no-validate", "--skip-draft", "--manifest", str(manifest_path),
+                          *options]) == 0
+    newest = manifest_path if overwrite else tmp_path / "review-2.json"
+    if not overwrite:
+        assert json.loads(manifest_path.read_text(encoding="utf-8")) == old
+    report = json.loads(newest.read_text(encoding="utf-8"))
+    assert report["title"] == "scene"
+    assert report["source"]["sha256"] == pipeline.sha256(scene)
+    assert "validation_notes" not in report
+    assert "old blank frame" not in report["known_limitations"]
+
+
 def test_presentation_samples_use_the_held_frame_and_keep_the_tail():
     frames = iter([(0.0, "A"), (1.0, "B"), (2.5, "C")])
     assert list(pipeline.presentation_samples(frames, [0.5, 1.0, 2.3, 2.8, 3.0])) == [
@@ -262,10 +290,13 @@ def test_pipeline_end_to_end(tmp_path):
     assert (proj / "output" / "GeometricSeries.mp4").exists()
     assert (proj / "previews" / "GeometricSeries.sequence-1.png").exists()
     # a second run must not overwrite
+    original_report = (proj / "manifest.json").read_bytes()
     r2 = subprocess.run([sys.executable, str(SCRIPTS / "render_pipeline.py"), str(scene), "--project", str(proj),
                          "--no-types", "--no-validate", "--draft-res", "320x180", "--draft-fps", "12"],
                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     assert r2.returncode == 0, r2.stdout + r2.stderr
+    assert (proj / "manifest.json").read_bytes() == original_report
+    assert (proj / "manifest-2.json").is_file()
     assert (proj / "previews" / "scene.draft-2.mp4").exists() or (proj / "previews" / "scene.draft.mp4").exists()
 
 

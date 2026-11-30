@@ -38,7 +38,7 @@ itself: it will be reviewed by the user, reused by a later stage, or needed to r
 
 Inside an existing user workspace, adapt: put the project in a new folder named for the topic
 unless the user named a place. Never overwrite their files; the pipeline numbers outputs
-(`X-2.mp4`) unless `--overwrite`.
+(`X-2.mp4`, `manifest-2.json`) unless `--overwrite`. Evidence belongs to its own run.
 
 ## Stage contracts (what "done" means)
 
