@@ -274,6 +274,7 @@ def test_requested_subtitle_check_uses_fresh_draft_sidecar(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("args", [
     ["--expect-duration", "nan"], ["--contact-times", "1,-2"], ["--contact-times", "1,"],
+    ["--contact-times", "1:75"], ["--times", "bad"], ["--times", "1:2:3:4"], ["--timeout", "-5"], ["--timeout", "0"],
     ["--contact-sheet", "0"], ["--skip-draft", "--decode"], ["--skip-draft", "--check-subtitles"],
 ])
 def test_pipeline_rejects_invalid_review_options(args):
@@ -371,3 +372,44 @@ layout: no problems in 3 samples
     assert midpoint_times(p["timeline"]) == ["1", "3.75"]
     assert classify_failure("error: no GPU adapter found") == "environment"
     assert classify_failure("NameError: name 'foo' is not defined") == "scene"
+    assert classify_failure("OSError: [Errno 28] No space left on device") == "environment"
+    assert classify_failure("", "", returncode=-9) == "environment"
+    assert classify_failure("numpy.core._exceptions.MemoryError: Unable to allocate 80 GiB") == "resource"
+    assert classify_failure("anything", timed_out=True) == "timeout"
+    assert classify_failure("NameError: name 'foo' is not defined", returncode=1) == "scene"
+
+
+def test_clock_times_and_timeouts(tmp_path):
+    from render_pipeline import parse_inspect_times, parse_seconds, run
+
+    assert parse_seconds("12.5") == 12.5
+    assert parse_seconds("1:15") == 75.0
+    assert parse_seconds("0:04.5") == 4.5
+    assert parse_seconds("1:02:03") == 3723.0
+    assert parse_inspect_times("0:30, 1:15.5, end") == ["30", "75.5", "end"]
+    for bad in ("", "-1", "1:60", "1:60:00", "1:2:3:4", "nan", "a:10"):
+        with pytest.raises(ValueError):
+            parse_seconds(bad)
+    r = run([sys.executable, "-c", "import time; time.sleep(5)"], tmp_path, timeout=0.2)
+    assert r["returncode"] == 124 and r["timed_out"] is True and "--timeout" in r["stderr"]
+
+
+def test_a_timed_out_stage_is_not_reported_as_a_scene_defect(tmp_path, monkeypatch):
+    scene = tmp_path / "scene.py"
+    scene.touch()
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+    seen = []
+
+    def run(cmd, cwd, timeout=None):
+        seen.append(timeout)
+        return {"returncode": 124, "command": cmd, "seconds": 3.0, "stdout": "", "timed_out": True,
+                "stderr": "stopped after --timeout 3 s"}
+
+    monkeypatch.setattr(pipeline, "run", run)
+    proj = tmp_path / "proj"
+    assert pipeline.main([str(scene), "--no-validate", "--skip-draft", "--timeout", "3",
+                          "--project", str(proj)]) == 1
+    stage = json.loads((proj / "manifest.json").read_text(encoding="utf-8"))["stages"]["inspect"]
+    assert seen == [3.0]
+    assert stage["error_kind"] == "timeout" and "--timeout" in stage["summary"]
