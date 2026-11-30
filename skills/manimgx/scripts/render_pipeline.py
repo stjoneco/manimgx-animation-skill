@@ -505,6 +505,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{mark}] {name}" + (f" — {data.get('summary')}" if data.get("summary") else ""))
         failed = failed or not ok
 
+    def stage_render(name: str, result: dict[str, Any], probe: dict[str, Any]) -> None:
+        stdout, stderr = result["stdout"], result["stderr"]
+        ok = result["returncode"] == 0
+        report = parse_inspect(stdout)
+        failure = {} if ok else {"error_kind": classify_failure(stderr, stdout)}
+        stage(name, ok and probe["ok"], summary=stdout.strip().splitlines()[0] if stdout.strip() else stderr[-500:],
+              command=result["command"], render_seconds=result["seconds"], probe=probe, **report, **failure)
+        for problem in report["layout_problems"]:
+            print(f"    {name}: {problem}")
+
     # 1. static validation
     if not args.no_validate:
         cmd = [sys.executable, str(HERE / "validate_scene.py"), str(scene_file), "--json"]
@@ -578,9 +588,7 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.draft_res, args.draft_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
-        stage("draft", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=r["command"], render_seconds=r["seconds"], probe=probe, **why)
+        stage_render("draft", r, probe)
         if r["returncode"] == 0:
             manifest["outputs"]["draft"] = {"path": str(draft), "sha256": sha256(draft), "resolution": args.draft_res, "fps": args.draft_fps, "probe": probe}
             manifest["reproduce"].append(" ".join(r["command"]))
@@ -600,9 +608,7 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
-        stage("final", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=cmd, render_seconds=r["seconds"], probe=probe, **why)
+        stage_render("final", r, probe)
         if r["returncode"] == 0:
             manifest["outputs"]["final"] = {"path": str(final), "sha256": sha256(final), "resolution": args.final_res, "fps": args.final_fps, "probe": probe}
             srt = final.with_suffix(".srt")
