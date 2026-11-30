@@ -1,6 +1,8 @@
 # 07 — Integration plan
 
-Status: **plan only.** Nothing below has been applied to `main`. Integration needs separate
+Status: **plan only on `main`.** It was carried out on the branch `integrate/repository-refinement`;
+what was done, the differences and the gate results are in [09](09-integration-record.md).
+Nothing below has been applied to `main`. Integration needs separate
 authorization. The order was dry-run with `git cherry-pick` in a scratch worktree on `937da07`
 (results in §1); the integrated result has not been built or tested.
 
