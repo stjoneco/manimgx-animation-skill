@@ -101,8 +101,8 @@ Read-only; no code, prompts or prose copied. Licences differ, which is why nothi
 - Yusuke710/manim-skill `a0048d9` — MIT.
 - NousResearch/hermes-agent `skills/creative/manim-video` (`c3e2ce5`) — MIT.
 
-What was kept: research-synthesis.md §7. Full audit: `research/repository-refinement/` in
-the source repository (not installed with the skill).
+What was kept: research-synthesis.md §7. Full audit: the source repository's history at commit
+`4ec4172` (`research/repository-refinement/audit/`; not installed with the skill).
 
 ## Re-validation
 

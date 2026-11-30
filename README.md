@@ -51,27 +51,33 @@ with its source.
 
 - **Plans before it codes.** Intent → mathematics → visual concept → storyboard → art
   direction → code, scaled to the request by five production modes: Quick, Standard,
-  Cinematic, Revision (improve an existing scene) and Conversion (Manim CE → ManimGX).
+  Cinematic, Revision (improve an existing scene) and Conversion (Manim CE or ManimGL → ManimGX).
 - **Checks the mathematics.** A reverse knowledge tree from the core claim; equations split
   into addressable parts; numbers computed by the same code that draws; symbolic/numeric
-  checks (sympy in a throwaway environment); explicit "proves vs illustrates".
+  checks (sympy in a throwaway environment); explicit "proves vs illustrates"; invariants of
+  moving objects asserted in the scene and checked at every frame by `manimgx inspect`.
 - **Uses only ManimGX.** Every scene is `import manimgx as m`. No Manim CE, ManimGL, Blender,
   LaTeX, Cairo or ffmpeg: ManimGX typesets (Typst) and encodes (x264) itself.
 - **Validates against the real API.** `validate_scene.py` checks every `m.Name` against the
   *installed* ManimGX (offline), type-checks with [ty](https://github.com/astral-sh/ty) (unknown
   keywords and `.animate` methods), reads the installed docstrings to flag keywords ManimGX
   accepts but ignores, checks TeX parts for braces, command arguments and `\begin`/`\end` and `$`
-  pairs (broken TeX the Typst conversion would accept silently), and catches other
-  Manim engines, missing packages/assets, Manim CE idioms and unseeded randomness.
+  pairs (broken TeX the Typst conversion would accept silently), and catches ManimGX traps
+  (`MathTypst("$…$")`, unbracketed `self.say` animations, `DecimalNumber.animate.set_value`,
+  two-number points), other Manim engines, missing packages/assets, Manim CE/GL idioms and
+  unseeded randomness; a misspelled name gets the nearest installed ones.
 - **Looks at its own output.** Native `manimgx inspect` storyboards with numbered layout
   problems, the middle of every animation (`--midpoints`) and chosen moments (`-t`), motion
-  strips, and contact sheets from the *encoded* MP4 at even or chosen times. Hard requirements
+  strips, and contact sheets from the *encoded* MP4 at even or chosen times (seconds or `M:SS`).
+  A stage that found layout problems is marked `[warn]`, never `[ok ]`, including problems the
+  final render reports in its own format (e.g. text clipped in portrait). Hard requirements
   from the request are traced to a pass/fail/unverified verdict, and rules forbid claiming a
   visual review that did not happen.
 - **Delivers verifiable files.** Draft (720p30) and final (1080p60 by default) renders, a
   dependency-free MP4 probe that also checks the file matches the requested size, timeline rate
-  and duration, optional full-frame decode (system FFmpeg/GStreamer offline, or PyAV), and a JSON
-  manifest binding source and outputs by SHA-256 with reproduction commands.
+  and duration, optional full-frame decode (system FFmpeg/GStreamer offline, or PyAV), an optional
+  subtitle timing check, and a JSON manifest per run binding source and outputs by SHA-256 with
+  reproduction commands.
 - **Narration without keys.** `self.say()` sync with an offline silent "timing voice" (captions
   + timing) or your own recordings; paid TTS stays optional and opt-in.
 

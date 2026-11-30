@@ -2,10 +2,11 @@
 
 No future releases are planned; this file records what exists.
 
-## Unreleased
+## 1.1.0 — 2026-11-30
 
 - Five-repository refinement (Codex and Antigravity passes, integrated after an independent
-  audit; see `research/repository-refinement/audit/`):
+  audit; pull request #1; the audit is kept in the history at commit `4ec4172`, under
+  `research/repository-refinement/audit/`, and is no longer on the default branch):
   - `render_pipeline.py`: stages with layout problems are `[warn]`, with `problems_total` in the
     manifest; draft and final record the render's own layout findings; each run writes its own
     manifest and keeps only the project's title, planning and scenes; `--check-subtitles`;

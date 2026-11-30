@@ -41,7 +41,8 @@ projects below. Their notices are reproduced where material from them is adapted
 
 ## Comparative research references (ideas only)
 
-The repository-refinement audit (`research/repository-refinement/`) studied the projects below.
+The repository-refinement audit ([kept in the history at commit `4ec4172`](https://github.com/stjoneco/manimgx-animation-skill/tree/4ec417210c293500d0d803a7465edecccf82a814/research/repository-refinement/audit)) studied the
+projects below.
 No code, prompts, assets or documentation text from them is included; adopted ideas were
 re-expressed in original prose and code and verified against ManimGX 0.1.1.
 

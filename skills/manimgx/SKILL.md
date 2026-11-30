@@ -5,7 +5,7 @@ license: MIT (skill text and scripts); builds on the official ManimGX skill (MIT
 compatibility: Claude Code, Antigravity, Codex (or any Agent Skills runtime with shell access); ManimGX 0.1.x (tested 0.1.1) via `uv tool install --python 3.14 manimgx`; Python 3.13+; Linux/macOS/Windows.
 metadata:
   tested_manimgx: "0.1.1"
-  tested_on: "2026-11-27, Linux x86_64, integrated GPU via Vulkan; CI: Ubuntu with Mesa lavapipe (CPU)"
+  tested_on: "2026-11-30, Linux x86_64, integrated GPU via Vulkan; CI: Ubuntu, macOS, Windows"
 ---
 
 # ManimGX animation production

@@ -122,8 +122,8 @@ ManimCE workarounds (subobject promotion on `remove`, Cairo pan caches, `ApplyMe
 Two parallel passes (Codex, Antigravity) and an independent audit read adithya-s-k/manim_skill,
 marcelo-earth/generative-manim, Wing900/ManimCat (the one already on ManimGX 0.1.1),
 Yusuke710/manim-skill and the Hermes Agent `manim-video` skill. Every kept item was re-checked
-on 0.1.1; the audit, its evidence and its verdicts are in the source repository under
-`research/repository-refinement/`.
+on 0.1.1; the audit, its evidence and its verdicts are kept in the source repository's history
+(commit `4ec4172`, `research/repository-refinement/audit/`).
 
 | Kept | Idea from | Where |
 |---|---|---|
