@@ -37,8 +37,10 @@ itself: it will be reviewed by the user, reused by a later stage, or needed to r
 ```
 
 Inside an existing user workspace, adapt: put the project in a new folder named for the topic
-unless the user named a place. Never overwrite their files; the pipeline numbers outputs
-(`X-2.mp4`) unless `--overwrite`.
+unless the user named a place. When animating code from an existing software repository, read
+the user's source files in place and write animation artifacts outside that repository (or in a
+gitignored/user-chosen folder) so you do not pollute their git status. Never overwrite their
+files; the pipeline numbers outputs (`X-2.mp4`) unless `--overwrite`.
 
 ## Stage contracts (what "done" means)
 
@@ -54,8 +56,9 @@ unless the user named a place. Never overwrite their files; the pipeline numbers
 - **D**: each beat has objective, math, objects, layout (which screen region), animation
   sequence, camera, text, seconds, transition. Total within ±15 % of the target duration.
 - **E**: palette with semantic roles; font sizes; max simultaneous text; camera rules.
-- **F**: code follows the scene plan; constants at top; helper functions for repeated
-  constructions; `assert`s for the math the picture relies on; deterministic.
+- **F**: code follows the scene plan; constants at top; shared helper functions/mobjects built
+  first so repeated constructions stay consistent across beats; `assert`s for the math the
+  picture relies on; deterministic.
 - **G**: `validate_scene.py` OK (no errors; warnings read and either fixed or justified).
 - **H**: storyboards *read*; every layout problem fixed or explained; mid-animation
   moments inspected for each transform/camera move in the beats that matter.

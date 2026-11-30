@@ -26,9 +26,14 @@ macros (an unknown command fails at inspect time with an error naming it).
   is `b^2`; each part has `.tex_string`.
 - Double braces make a part anywhere: `m.MathTex(r"E = {{m}}{{c^2}}")` → parts
   `'E ='`, `'m'`, `'c^2'` (verified).
-- Split by meaning (terms that will be colored, moved or zoomed), not by character.
+- Native Typst part selection (works cleanly even on nested fractions):
+  `eq = m.MathTypst("{{ frac(a, b) : f }} + c"); eq.select("f").set_color(TEAL)`, or
+  `m.Typst("Label #box[here] <k>").select("k")`. Remember `MathTypst` wraps `$…$`
+  automatically (never pass outer `$…$`) and quotes multi-letter names (`"PF"`, `"AB"`).
+- Split by meaning (terms that will be colored, moved or zoomed), not by character (and avoid
+  character-slicing `Text`: spaces are stripped from submobjects; use `t2c` or `Typst.select`).
 - Color parts by their semantic role: `eq[0].set_color(LEG_A)` — the same color as the shape
-  they describe.
+  they describe. On light backgrounds, set a dark base `color=INK` first (defaults are white).
 
 ## Derivations
 
@@ -43,6 +48,9 @@ macros (an unknown command fails at inspect time with an error naming it).
 - Keep the "=" signs aligned between consecutive lines: `new.align_to(old, m.LEFT)` or move
   by `old[k].get_center() - new[k].get_center()`.
 - Keep one derivation step per play; hold 0.6–1.2 s after each.
+- **Dim-and-reveal for dense formulas**: show the complete equation dimmed (`opacity=0.2`) so
+  the viewer sees the destination, then illuminate terms in *conceptual* order (not
+  left-to-right), settling explained terms to `~0.5` before restoring full brightness at the end.
 - When few parts match between two steps, unmatched glyphs can fly through each other: place
   the new line in its own vertical lane (below the old one) or fade the old line first, and
   inspect the transform's midpoint.
@@ -54,7 +62,9 @@ macros (an unknown command fails at inspect time with an error naming it).
 ## Numbers
 
 - Readouts: `DecimalNumber` + `add_updater(lambda d: d.set_value(tracker.get_value()).next_to(label, m.RIGHT))`
-  (re-anchoring every frame keeps the left edge still while the digits change width).
+  (re-anchoring every frame keeps the left edge still while the digits change width). To count
+  directly without a tracker, use `m.ChangeDecimalToValue(num, target)` — never
+  `num.animate.set_value(target)`, which morphs glyph outlines instead of counting (pitfall 29).
 - Compute displayed numbers from the same functions that draw (f-strings into `MathTex` for
   static values: `rf"T \approx {T:.2f}\,\mathrm{{s}}"` — double braces inside f-strings).
 - Exact values: use `fractions.Fraction` or sympy to produce the TeX, not hand-typed strings.

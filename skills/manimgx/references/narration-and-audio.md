@@ -5,17 +5,21 @@ Silent films are the default. Narration is optional and never requires a paid se
 ## What ManimGX provides (0.1.1)
 
 - `self.play(anim, m.Sound("click.wav"))` — a sound starting with an animation (the play lasts
-  until the sound ends). `music = self.add_sound(m.Sound("theme.mp3").gain(-18).fade_in(2).loop())`
-  — background; `music.stop(fade=2)`. Formats: WAV, MP3, AAC, FLAC, Opus, Vorbis… (decoded by
-  the bundled FFmpeg). (D)
+  until the sound ends). `m.Sound.of(fn, duration)` synthesizes procedural audio from numpy
+  samples (T). `music = self.add_sound(m.Sound("theme.mp3").gain(-18).fade_in(2).duck(12).loop())`
+  — background that dips automatically during speech (`.duck(dB)`, T); `music.stop(fade=2)`.
+  Formats: WAV, MP3, AAC, FLAC, Opus, Vorbis… (decoded by the bundled FFmpeg). (D for files)
 - `self.say("The derivative of [x squared] is [two x].", m.Indicate(a), m.Write(b))` — speaks a
   line; each animation starts on the first of its bracketed words and lasts at least as long
-  as they take; the scene waits for the line. Brackets pair, don't nest. (T)
+  as they take (`max(anim.run_time, span_duration)`); the scene waits for the line. An empty
+  `[]` triggers an animation at that word while keeping its own `run_time`. Brackets pair,
+  don't nest. (T)
 - A **voice** is any function `text -> m.Speech`. The scene's voice is the class attribute
   `voice = …` (wrap plain functions in `staticmethod`), or per line `self.say(..., voice=v)`.
 - Speech is cached in `voice/` beside the scene (`<slug>-<digest>.wav` + `.json` of word
-  times). Re-renders do not speak again. **Replacing a cached audio file with a recording of
-  the same words** makes ManimGX re-time the words from that audio. (T: cache created)
+  times). Re-renders do not speak again. Delete a single `<slug>-<digest>.{json,wav}` pair to
+  regenerate just that line; **replacing the cached audio file with a recording of the same
+  words** makes ManimGX re-time the words from that audio. (T: cache created)
 - `render` writes captions from speech (and `add_subcaption`) as `.srt` beside the video. (T)
 - Built-in TTS: `m.Fal(...)` (fal.ai; default ElevenLabs Eleven v3) needs `FAL_KEY`. It sends the
   script text to a third party: **ask the user before using it**, never set or print keys.
@@ -50,14 +54,24 @@ Then the user records each line and drops the files over the cached ones in `voi
 **2. User recordings directly**: `voice=lambda text: m.Speech("assets/line3.wav", text=text)`
 — word times are estimated from the audio's voiced span.
 
-**3. Local TTS you already have**: wrap its call in a function returning
-`m.Speech(path_or_samples, text=text, rate=…)` (provide `words=` if it gives timings).
+**3. Local keyless TTS you already have**: wrap any local synthesizer (e.g. Kokoro-82M or
+Piper if installed in the manimgx env) in a function returning
+`m.Speech(samples_or_path, text=text, rate=24_000)` (provide `words=` if it emits timestamps;
+otherwise ManimGX estimates them from the voiced span).
 
-## Writing narration
+## Writing and pacing narration
 
-- Narration explains *why*; the screen shows *what*. Don't read equations aloud verbatim;
-  don't caption what is said.
-- Put brackets on the words where the viewer's eye should move ("now [this term] doubles").
-- Leave silence after a revelation; let a transformation finish before the next sentence.
+- **Dual-channel split**: the screen owns exact notation and step-by-step algebra; the voice
+  explains *why* each step or representation change is chosen, in natural spoken words
+  ("pi over three", not reciting symbols verbatim). Don't caption what is said.
+- **Reveal vs continuous motion**: never leave a discrete entrance/exit (`FadeIn`, `FadeOut`,
+  `Indicate`) bracketless inside a long `self.say()` line — ManimGX stretches it across the
+  whole sentence (manimgx-api.md pitfall 30). Put `[]` at the trigger word so reveals finish
+  crisply (~0.5–0.8 s) and hold while the voice explains; reserve `[bracketed spans]` for
+  continuous mathematical motion (`ValueTracker` sweeps, transforms).
+- **See then hear**: trigger the opening visual of a beat at `[]` before or right on the first
+  spoken phrase so the viewer sees the subject as it is named, never after.
+- Leave deliberate breathing silence (~1.5–2.5 s) after a revelation; let a transformation
+  finish before the next sentence.
 - ≈ 150 words/min for explanation; one sentence per beat; re-check total duration.
 - Keep the voice and on-screen notation consistent ("x squared" ↔ `x^2`).

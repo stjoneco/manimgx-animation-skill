@@ -4,6 +4,10 @@ No future releases are planned; this file records what exists.
 
 ## Unreleased
 
+- Five-repository comparative refinement pass (`adithya-s-k/manim_skill`, `marcelo-earth/generative-manim`, `Wing900/ManimCat`, `Yusuke710/manim-skill`, `NousResearch/hermes-agent`):
+  - `validate_scene.py`: warn on `MathTypst("$…$")` (silently renders literal text on 0.1.1), check `self.say()` bracket/animation counts and bracketless stretched reveals, warn on `DecimalNumber`/`Integer` `.animate.set_value(...)` (morphs glyphs instead of counting), and extend offline CE/GL idiom checks (`set_width`, `set_height`, `fix_in_frame`, `set_backstroke`, `reorient`).
+  - `render_pipeline.py`: accept `M:SS` / `H:MM:SS` timestamps in `--times` and `--contact-times`, add `--timeout` subprocess guard, and classify OOM, disk-full, segfault and signal kills as `environment`.
+  - Docs & tests: verified ManimGX 0.1.1 pitfalls 28–33 (`MathTypst.select`, `Sound.of`/`duck`, `ChangeDecimalToValue`, `Text` whitespace indexing, 2D foreground vs camera lock, light-theme default white text, VFR FFmpeg `fps=` prefix); dim-and-reveal equations, `self.say()` `[]` pacing, named narrative arcs & layout templates, opacity/density tiers, annotation lifecycle, paper/architecture explainer heuristics, timestamp-first revision repair, out-of-repo codebase isolation, and automated doc-export drift test (`test_documented_manimgx_exports_exist`).
 - Second Math-To-Manim research pass (Antigravity and Codex in parallel, merged after review):
   - `render_pipeline.py`: `--midpoints` inspects the middle of every play; `--expect-duration`
     checks the scene clock; `--contact-times` samples chosen moments of the encoded video, and

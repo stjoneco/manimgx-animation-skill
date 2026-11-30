@@ -65,8 +65,8 @@ Pick from the request; say which one you chose in one line. The user can overrid
 | **Quick** | one idea, ≤ ~20 s, "show me", a single graph/shape/formula | A (brief) → F → G → H → J | `scene.py`, video |
 | **Standard** (default for "explain/teach X") | complete short lesson, 30–90 s | A → J, draft review | + `planning/storyboard.md`, manifest |
 | **Cinematic** | "cinematic", film, research visualization, complex 3D, > 90 s, multi-act | A → J at full depth, multiple inspection passes, art-direction doc | full `planning/`, manifest, contact sheets |
-| **Revision** | existing scene/video to improve | read source + inspect existing → change only what's asked → H → I → J | updated source, new numbered outputs |
-| **Conversion** | user's ManimCE code → ManimGX | [references/compatibility.md](references/compatibility.md) audit → F → G → H → J | converted `scene.py`, list of behavior changes |
+| **Revision** | existing scene/video to improve | read source + inspect existing (for user-reported times, `--times M:SS` first) → change only what's asked → H → I → J | updated source, new numbered outputs |
+| **Conversion** | user's ManimCE/ManimGL code → ManimGX | [references/compatibility.md](references/compatibility.md) audit → F → G → H → J | converted `scene.py`, list of behavior changes |
 
 Ask the user only about decisions you cannot default (e.g. narration with a paid voice,
 target audience when it changes the whole film). Otherwise assume: 1920×1080, 60 fps, 16:9,
@@ -104,8 +104,9 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [narration & audio](references/narration-and-audio.md).
 - **G. Static validation** — `python3 "${CLAUDE_SKILL_DIR}/scripts/validate_scene.py" scene.py`
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX braces,
-  command arguments, `\begin`/`\end` and `$` pairs, keywords the installed version ignores,
-  missing packages/assets, CE idioms, `ty` type check). Fix all errors; read every warning.
+  command arguments, `\begin`/`\end` and `$` pairs, `MathTypst` outer `$`, `self.say()` bracket
+  contracts, `DecimalNumber.animate.set_value`, ignored keywords, missing packages/assets,
+  CE/GL idioms, `ty` type check). Fix all errors; read every warning.
 - **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
   then the middle of every play (`render_pipeline.py --midpoints`) and `-t` moments for camera
   moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output. 3D
@@ -144,7 +145,15 @@ python3 "$S/doctor.py" --render                                 # environment pr
   pillow, networkx, svgelements, skia-pathops only). Anything else (scipy, sympy…) must be
   added with `uv tool install --python 3.14 manimgx --with scipy` or computed with numpy.
 - LaTeX is translated to Typst: no `\usepackage`, `\def`, TexTemplate. Raw strings always.
-  `{{…}}` around anything containing braces is split wrongly on 0.1.1: pass separate strings.
+  `{{…}}` around anything containing braces is split wrongly in `MathTex` on 0.1.1: pass separate
+  strings, or use `m.MathTypst("{{ expr : tag }}")` with `.select("tag")`. `MathTypst` wraps
+  `$…$` automatically (outer `$` renders literal text) and requires quotes around multi-letter
+  names (`"PF"`).
+- `DecimalNumber.animate.set_value(v)` morphs glyph outlines instead of counting: use
+  `m.ChangeDecimalToValue` or a `ValueTracker` + updater. For light backgrounds, set a dark
+  base `color` explicitly (`Text`/`MathTex`/`MathTypst` default to white).
+- `self.say()` stretches bracketless animations across the entire spoken line: put an empty
+  `[]` at the trigger word so `FadeIn`/`FadeOut` keeps its own crisp `run_time`.
 - Render sizes must be even (`-r 1280x720`); the MP4 lasts the scene rounded up to the frame
   grid plus one closing frame, and holds are stored as long frames.
 - 3D text: `self.add_fixed_in_frame_mobjects(mob); self.remove(mob)` then animate it in;

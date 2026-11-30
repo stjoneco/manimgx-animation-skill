@@ -116,3 +116,28 @@ film DSL and Blender path; paper and Lean companions; RL rewards, OCR gates and 
 patches; fixed palettes and house timings (they would override the user's direction); and
 ManimCE workarounds (subobject promotion on `remove`, Cairo pan caches, `ApplyMethod` inside
 `Succession`, manual `frame_width`), which ManimGX 0.1.1 does not need.
+
+## 7. Five-repository comparative refinement pass
+
+Five additional Manim repositories and agent skills were inspected read-only and cross-checked
+against ManimGX 0.1.1 (revisions and licenses in [source-provenance.md](source-provenance.md)):
+`adithya-s-k/manim_skill`, `marcelo-earth/generative-manim`, `Wing900/ManimCat` (already on
+ManimGX 0.1.1), `Yusuke710/manim-skill`, and `NousResearch/hermes-agent` (`skills/creative/manim-video`
+plus its skill/vision harness). Every retained insight was re-expressed independently and tested
+on ManimGX 0.1.1; no code or prose was copied.
+
+| Source insight | ManimGX 0.1.1 adaptation |
+|---|---|
+| `MathTypst` `$…$` exit trap, `{{ expr : tag }}` + `.select("tag")`, multi-letter quoting, 2D foreground z-order vs camera lock, light-theme white-text default, VFR FFmpeg `fps=` prefix (ManimCat) | Verified on 0.1.1; `validate_scene.py` warns on `MathTypst("$…$")`; pitfalls 28, 32, 33; `typesetting`, `art-direction`, `rendering-and-export` |
+| `reveal_until` vs `play_until` narration pacing (ManimCat) | Mapped natively to `self.say()`'s verified `[]` empty-bracket trigger (`scene.py`: bracketless animations stretch across the sentence); static check in `validate_scene.py`, pitfall 30, `narration-and-audio.md` |
+| Non-repairable host/resource failure classification + live API introspection + anti-loop discipline (ManimCat, Generative Manim) | Expanded `classify_failure()` (OOM, disk full, signals) and added `--timeout` in `render_pipeline.py`; introspection & anti-loop rules in `quality-assurance.md` |
+| `[M:SS]` user feedback protocol & codebase output isolation (Yusuke) | `render_pipeline.py` accepts `M:SS` in `--times`/`--contact-times`; Revision timestamp-first rule; out-of-repo isolation when animating an existing codebase; single-line `voice/` cache invalidation & keyless local TTS pointer |
+| Dim-and-reveal equation walkthrough, named narrative arcs & layout templates, opacity/density tiers, annotation lifecycle, paper/architecture heuristics, opt-in creative divergence, geometric decomposition (Hermes, Adithya, Generative Manim) | Concisely integrated into `mathematical-typesetting`, `visual-storytelling`, `art-direction`, `scene-choreography`; Hermes's `DecimalNumber.animate.set_value` bug verified on 0.1.1 → pitfall 29 + `validate_scene.py` check |
+| Cross-dialect ManimGL guard & automated doc-export drift test (Adithya) | Added offline ManimGL/size idioms (`set_width`, `fix_in_frame`, `set_backstroke`, `reorient`) in `validate_scene.py` + `compatibility.md`; added `test_documented_manimgx_exports_exist` in `test_skill_structure.py` |
+
+Left out on purpose: external TTS/WAV-concat/word-alignment/FFmpeg-mux pipelines (ManimGX's
+native `self.say()` handles caching, timing and muxing); local HTTP browser review server;
+web-app/Flask/Redis/bubblewrap/ONNX-MiniLM RAG scaffolding; Hermes-specific `write_file`/frontmatter
+coupling; ManimCE Pango monospace-only workaround (`Menlo`); ManimCE `VGroup`/`Text` split;
+and Adithya's ManimCE warning against simultaneous `.animate` calls (verified additive on
+ManimGX 0.1.1).

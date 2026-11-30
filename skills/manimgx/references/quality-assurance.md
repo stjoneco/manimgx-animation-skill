@@ -70,6 +70,14 @@ A failed stage with `error_kind: "environment"` is not a scene defect: report it
 
 - Never fix crowding by deleting a required formula, idea or beat, or by pushing it off frame:
   change spacing, scale, camera, plates, or split the beat.
+- **Timestamp-first user feedback**: when a user flags an issue at a timestamp (e.g. `1:15`),
+  inspect that exact moment first (`render_pipeline.py scene.py Scene --times 1:15 --skip-draft`)
+  and read the image before editing code.
+- **Introspect before patching API errors**: on `AttributeError` or `TypeError`, check the
+  real signature in the scene interpreter (`$PY -c "import inspect, manimgx as m; print(inspect.signature(...))"`)
+  instead of guessing parameter names.
+- **Anti-loop guard**: never repeat an identical failing edit; if 2–3 attempts hit the same
+  error or defect, stop, re-read the evidence/API, and rethink the approach or report the blocker.
 - Change only what failed. Keep the previous numbered render, then compare the same moments
   before and after the fix plus one nearby beat that passed and the edit could affect.
 

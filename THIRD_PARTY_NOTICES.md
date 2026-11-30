@@ -39,6 +39,16 @@ projects below. Their notices are reproduced where material from them is adapted
   or prompts are copied. A few short phrases are quoted with attribution in
   `skills/manimgx/references/research-synthesis.md`.
 
+## Comparative research references (conceptual study only)
+
+The repositories below were reviewed for comparative analysis (`skills/manimgx/references/research-synthesis.md` §7 and `source-provenance.md`). **No code, prompts, assets, or documentation text from any of them is included or copied here**; every adopted concept was independently re-designed and verified against ManimGX 0.1.1 in original prose and code:
+
+- `adithya-s-k/manim_skill` (MIT root; `skills/manimgl-best-practices` CC BY-NC-SA 4.0)
+- `marcelo-earth/generative-manim` (Apache-2.0 root; `animo/` MIT)
+- `Wing900/ManimCat` (GNU AGPL-3.0-or-later)
+- `Yusuke710/manim-skill` (MIT)
+- `NousResearch/hermes-agent` (`skills/creative/manim-video`, MIT)
+
 ## Tools used at run time (not distributed)
 
 - [uv](https://github.com/astral-sh/uv) and [ty](https://github.com/astral-sh/ty) — Astral, MIT/Apache-2.0.

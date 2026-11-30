@@ -23,7 +23,8 @@
   ~0.6 MB for 25 s films in testing).
 - The video is variable frame rate: identical consecutive frames are stored once with a long
   duration. A 29.5 s 60 fps film had 1,546 frames, not 1,770. Players and browsers handle it;
-  if an editor needs constant frame rate, re-encode there.
+  if you later pipe the MP4 through FFmpeg filters (e.g. burning in `.srt` subtitles), put
+  `fps=<nominal_fps>` first (`-vf fps=60,subtitles=...`) so held tail frames are not dropped.
 - From Python: `MyScene().render("out.mp4")` (returns the `Film`; without a path it runs the
   scene without drawing — handy in tests).
 
@@ -35,20 +36,23 @@ prints paths:
 
 - `--project DIR` → `DIR/previews`, `DIR/output`, `DIR/manifest.json`
 - `--midpoints` also inspects the middle of every play that is not a wait (play endings alone
-  miss mid-move collisions); `--times 2.5,end` extra moments; `--sequence 10:13:6` motion strip
-  (6 frames 10–13 s). Any of these that fails to complete stops the run before rendering.
+  miss mid-move collisions); `--times 2.5,1:15,end` extra moments (accepts seconds or `M:SS`);
+  `--sequence 10:13:6` motion strip (6 frames 10–13 s). Any of these that fails to complete
+  stops the run before rendering.
 - `--expect-duration 12` fails before encoding unless the scene clock is 12 s ± 0.01 s (for a
-  firm brief; approximate briefs use the storyboard's tolerance).
+  firm brief; approximate briefs use the storyboard's tolerance). `--timeout SECONDS` caps
+  each stage subprocess (default 600 s; `0` disables) so runaway updaters fail fast.
 - `--final [--final-res 1920x1080 --final-fps 60 --crf 18 --preset slow]`, `--skip-draft`
 - `--decode` must decode every frame of the final (or the draft if there is no final), with a
   system FFmpeg or GStreamer if present (offline), otherwise PyAV via uv (network on first
   use); no decoder, or a failed decode, fails the run.
 - `--contact-sheet 6` tiles evenly spaced pictures from the *encoded* video (what viewers get);
-  `--contact-times 0.5,2,3.75` tiles chosen moments instead. Each panel shows the requested
-  time and the timestamp of the picture actually on screen (a hold reuses one picture), and a
-  picture with almost no tonal range is reported as blank in the manifest.
+  `--contact-times 0.5,1:05,3.75` tiles chosen moments instead (seconds or `M:SS`). Each panel
+  shows the requested time and the timestamp of the picture actually on screen (a hold reuses
+  one picture), and a picture with almost no tonal range is reported as blank in the manifest.
 - Failed stages carry `error_kind`: `"environment"` (no GPU adapter, read-only or permission
-  errors, missing command) means report it, not edit the scene; `"scene"` means repair.
+  errors, missing command, OOM, disk full, OS signal kills) means report it, not edit the
+  scene; `"scene"` means repair.
 - `--open` opens the result (`xdg-open`/`open`/`startfile`)
 
 The MP4 probe is pure Python: it checks `ftyp`/`moov`/`mdat`, an `avc1` video track with
