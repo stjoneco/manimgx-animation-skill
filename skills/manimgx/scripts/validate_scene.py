@@ -23,7 +23,10 @@ Warnings:
   - Manim CE / ManimGL idioms with a different ManimGX spelling (ShowCreation, MovingCameraScene,
     get_width(), set_width(), fix_in_frame(), self.voiceover, next_slide, TexTemplate, \\usepackage, …)
   - MathTex/Tex with a non-raw string containing a backslash
-  - unseeded randomness (non-deterministic films), network/process modules in a scene
+  - unseeded randomness (np.random or Python's random: non-deterministic films),
+    network/process modules in a scene
+  - points written with two numbers (`m.Dot((1, 2))`): ManimGX points are 3D
+  (a missing `m.X` error suggests the nearest installed names)
   - `import manimgx` used without the `m` alias convention
 
 Usage: validate_scene.py scene.py [--json] [--no-types] [--python PATH]
@@ -33,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import json
 import os
 import re
@@ -84,6 +88,8 @@ CE_METHODS = {
     "set_backstroke": "set_backstroke is ManimGL: place a BackgroundRectangle(mob, color=BG, fill_opacity=0.9) behind text",
     "reorient": "reorient is ManimGL: use self.set_camera_orientation(phi=…, theta=…) or self.move_camera(…)",
 }
+# Calls whose literal point arguments must have three coordinates on 0.1.1 (Vector accepts 2D directions).
+POINT_CALLS = {"Dot", "Line", "Arrow", "DashedLine", "Polygon", "Dot3D", "move_to"}
 DISCRETE_SAY_ANIMS = {"FadeIn", "FadeOut", "Indicate", "Circumscribe", "Flash", "ShowPassingFlash", "Wiggle"}
 LATEX_UNSUPPORTED = [r"\usepackage", r"\def", r"\newcommand", r"\documentclass"]
 
@@ -543,6 +549,8 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
         if (exports is not None and isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
                 and node.value.id in aliases and node.attr not in exports):
             hint = CE_IDIOMS.get(node.attr, "")
+            if not hint and (close := difflib.get_close_matches(node.attr, sorted(exports), n=3, cutoff=0.6)):
+                hint = "did you mean " + ", ".join(f"`{node.value.id}.{c}`" for c in close) + "?"
             errors.append(f"L{node.lineno}: installed ManimGX has no `{node.value.id}.{node.attr}`" + (f" ({hint})" if hint else ""))
             unknown.add(node.attr)
         if (exports is not None and isinstance(node, ast.ImportFrom) and node.module == "manimgx"):
@@ -555,6 +563,8 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
             warnings.append(f"L{node.lineno}: animate `self.camera.frame` (2D) or use move_camera (3D), not `self.camera`")
 
     seeded = bool(re.search(r"(np\.random\.seed|default_rng\(\s*\d|random\.seed\()", source))
+    random_modules = {a.asname or a.name for n in ast.walk(tree) if isinstance(n, ast.Import)
+                      for a in n.names if a.name == "random"}
     decimal_vars: set[str] = set()
     for node in ast.walk(tree):
         rhs = node.value if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
@@ -644,6 +654,20 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
                     warnings.append(f"L{node.lineno}: unseeded np.random.{node.func.attr}: use np.random.default_rng(<seed>) for a reproducible film")
             if isinstance(node.func, ast.Attribute) and node.func.attr == "default_rng" and not node.args:
                 warnings.append(f"L{node.lineno}: default_rng() without a seed")
+            if (isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in random_modules and not seeded
+                    and node.func.attr not in ("seed", "Random", "SystemRandom", "getstate", "setstate")):
+                warnings.append(f"L{node.lineno}: unseeded random.{node.func.attr}: call random.seed(<n>) first "
+                                "(or use np.random.default_rng(<seed>)) for a reproducible film")
+            # two-number points: ManimGX points are (x, y, z); (x, y) raises a NumPy broadcast error at run time
+            if fname in POINT_CALLS:
+                point_args = list(node.args) + [kw.value for kw in node.keywords if kw.arg in ("point", "start", "end")]
+                for arg in point_args:
+                    if isinstance(arg, (ast.Tuple, ast.List)) and len(arg.elts) == 2 and not any(
+                            isinstance(e, ast.Starred) for e in arg.elts):
+                        warnings.append(f"L{node.lineno}: `{fname}` gets a two-number point; ManimGX points are "
+                                        "3D, so write (x, y, 0)")
+                        break
 
     # dedupe while keeping order
     errors = list(dict.fromkeys(errors))

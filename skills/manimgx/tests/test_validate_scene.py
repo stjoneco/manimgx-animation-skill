@@ -210,3 +210,33 @@ class EdgeChecks(m.Scene):
     assert "fix_in_frame is ManimGL" in warns
     assert "set_backstroke is ManimGL" in warns
     assert "reorient is ManimGL" in warns
+
+
+def test_python_random_seeding_and_two_number_points(tmp_path):
+    src = '''import random
+
+import manimgx as m
+
+
+class Points(m.Scene):
+    def construct(self) -> None:
+        a = m.Dot((1, 2))
+        b = m.Line((0, 0), (1, 1))
+        c = m.Dot().move_to((1, 2))
+        ok = m.Dot((1, 2, 0)).move_to(m.ORIGIN)
+        v = m.Vector((1, 2))
+        x = random.uniform(-1, 1)
+        self.play(m.FadeIn(a), m.Create(b), m.FadeIn(c), m.FadeIn(ok), m.GrowArrow(v))
+'''
+    warns = "\n".join(validate(write(tmp_path, src), python=None, types=False)["warnings"])
+    assert warns.count("two-number point") == 3  # Dot, Line, move_to; not the 3D point or Vector
+    assert "unseeded random.uniform" in warns
+    seeded = src.replace("import random\n", "import random\n\nrandom.seed(7)\n")
+    assert "unseeded random" not in "\n".join(validate(write(tmp_path, seeded), python=None, types=False)["warnings"])
+
+
+@pytest.mark.render
+def test_missing_export_suggests_close_names(tmp_path):
+    src = GOOD.replace("m.Circle(radius", "m.Circel(radius")
+    errs = "\n".join(validate(write(tmp_path, src), python=None, types=False)["errors"])
+    assert "no `m.Circel` (did you mean `m.Circle`" in errs
