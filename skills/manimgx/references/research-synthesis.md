@@ -44,7 +44,7 @@ runs it. What follows is what we kept, what we dropped, and why.
 | Reverse knowledge tree + spine | `mathematical-reasoning.md`, `templates/concept-analysis.md` |
 | Staged artifacts, persisted only when useful | `animation-pipeline.md` (modes decide depth) |
 | Proves-vs-illustrates, computed geometry, honest pictures | `mathematical-reasoning.md`, examples' module-level `assert`s |
-| One idea per beat, question-driven segues, revelation at 60–70 % | `visual-storytelling.md`, `templates/storyboard.md` |
+| One idea per beat, question-driven segues, a reveal placed once the evidence is on screen (the fixed 60–70 % was dropped in §7) | `visual-storytelling.md`, `templates/storyboard.md` |
 | Color identity per symbol | `art-direction.md`, `templates/visual-style.md` |
 | Camera grammar + house rules | `scene-choreography.md` (mapped to ManimGX calls) |
 | Formula cards over 3D | `three-dimensional-scenes.md`, `examples/three_dimensional_surface.py` |
@@ -116,3 +116,30 @@ film DSL and Blender path; paper and Lean companions; RL rewards, OCR gates and 
 patches; fixed palettes and house timings (they would override the user's direction); and
 ManimCE workarounds (subobject promotion on `remove`, Cairo pan caches, `ApplyMethod` inside
 `Succession`, manual `frame_width`), which ManimGX 0.1.1 does not need.
+
+## 7. Five-repository refinement (2026-11-30)
+
+Two parallel passes (Codex, Antigravity) and an independent audit read adithya-s-k/manim_skill,
+marcelo-earth/generative-manim, Wing900/ManimCat (the one already on ManimGX 0.1.1),
+Yusuke710/manim-skill and the Hermes Agent `manim-video` skill. Every kept item was re-checked
+on 0.1.1; the audit, its evidence and its verdicts are in the source repository under
+`research/repository-refinement/`.
+
+| Kept | Idea from | Where |
+|---|---|---|
+| Per-run manifests; the render's own layout findings; SRT timing check; `[warn]` stages | Codex pass, audit | `render_pipeline.py`, rendering-and-export.md |
+| `MathTypst`, `say` brackets, `DecimalNumber`, `Text` spaces, white text | ManimCat, Hermes, Antigravity pass | manimgx-api.md 28–33, `validate_scene.py` |
+| Invariants asserted in `always_redraw` builders; `Transform` is not rigid | ManimCat's spec + audit experiments | geometry-and-graphs.md, pitfall 35 |
+| The viewer's question picks the film's shape; named shapes | Manim Composer, Hermes, ManimCat problem framing | visual-storytelling.md |
+| A user-named method is a hard requirement | ManimCat problem framing | Stage A |
+| Look at the moment a user names (`M:SS`) | Yusuke710 viewer | quality-assurance.md, `--times` |
+| Failure kinds (resource, timeout); opt-in timeout | ManimCat, generative-manim | `render_pipeline.py` |
+| Defect-and-consequence review instead of 0–1 scores | Codex pass | quality-assurance.md |
+| Docs checked against the installed exports | adithya-s-k's doc tests | `tests/test_skill_structure.py` |
+
+Dropped: fixed palettes, element caps and opacity tiers (house styles; the sources contradict
+each other); monospace fonts, LaTeX installs and `manim.cfg` (ManimCE-only); external TTS
+pipelines, browser viewers, retrieval services and web/sandbox stacks (ManimGX and the host
+agent already provide the function); Hermes' 60-character descriptions and tool names
+(harness-specific — the only part kept is naming ManimGX in the first 60 characters).
+

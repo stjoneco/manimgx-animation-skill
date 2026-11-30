@@ -39,6 +39,19 @@ projects below. Their notices are reproduced where material from them is adapted
   or prompts are copied. A few short phrases are quoted with attribution in
   `skills/manimgx/references/research-synthesis.md`.
 
+## Comparative research references (ideas only)
+
+The repository-refinement audit (`research/repository-refinement/`) studied the projects below.
+No code, prompts, assets or documentation text from them is included; adopted ideas were
+re-expressed in original prose and code and verified against ManimGX 0.1.1.
+
+- [adithya-s-k/manim_skill](https://github.com/adithya-s-k/manim_skill) — MIT; its
+  `skills/manimgl-best-practices` subtree is CC BY-NC-SA 4.0.
+- [marcelo-earth/generative-manim](https://github.com/marcelo-earth/generative-manim) — Apache-2.0.
+- [Wing900/ManimCat](https://github.com/Wing900/ManimCat) — AGPL-3.0-or-later.
+- [Yusuke710/manim-skill](https://github.com/Yusuke710/manim-skill) — MIT.
+- [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) (`skills/creative/manim-video`) — MIT.
+
 ## Tools used at run time (not distributed)
 
 - [uv](https://github.com/astral-sh/uv) and [ty](https://github.com/astral-sh/ty) — Astral, MIT/Apache-2.0.

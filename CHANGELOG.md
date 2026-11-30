@@ -4,6 +4,22 @@ No future releases are planned; this file records what exists.
 
 ## Unreleased
 
+- Five-repository refinement (Codex and Antigravity passes, integrated after an independent
+  audit; see `research/repository-refinement/audit/`):
+  - `render_pipeline.py`: stages with layout problems are `[warn]`, with `problems_total` in the
+    manifest; draft and final record the render's own layout findings; each run writes its own
+    manifest and keeps only the project's title, planning and scenes; `--check-subtitles`;
+    `--times`/`--contact-times` accept `M:SS`; failures are `scene`, `environment`, `resource`
+    or `timeout`; `--timeout` is opt-in.
+  - `validate_scene.py`: `MathTypst("$…$")`, `self.say` brackets, `DecimalNumber` animation,
+    two-number points, unseeded `random`, ManimGL idioms; close-name suggestions for missing
+    exports.
+  - Guidance: invariants during motion, the viewer's question picks the film's shape (no fixed
+    reveal position), defect-and-consequence review, a user-named method is binding, algorithms
+    and systems, no-vision fallback, pitfalls 28–35.
+  - SKILL.md frontmatter uses only Agent Skills fields (`when_to_use` folded into
+    `description`; `argument-hint` removed). `m.Fal` corrected to `m.voices.Fal`.
+
 - Second Math-To-Manim research pass (Antigravity and Codex in parallel, merged after review):
   - `render_pipeline.py`: `--midpoints` inspects the middle of every play; `--expect-duration`
     checks the scene clock; `--contact-times` samples chosen moments of the encoded video, and
