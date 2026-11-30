@@ -10,7 +10,9 @@ machine and are not needed to reproduce anything.
 | `fixtures/f01…f13` | seeded-defect scenes (f08 is the clean control; f13 is the baseline's `midway_collision`) |
 | `run_fixture_suite.py` | runs one skill version's validator, `manimgx inspect` and `render_pipeline.py --midpoints` over the fixtures |
 | `results/*.json` | fixture-suite output per audited revision |
-| `experiments/e01…` | engine experiments behind the "verified" claims (invariants per frame, Transform vs Rotate, API claims) |
+| `experiments/e01…e09` | engine experiments behind the "verified" claims: invariants per frame (e01), Transform vs Rotate (e02), API claims (e03), MathTypst derivation (e04), DecimalNumber morph (e05), timeout classification (e06), drift-test coverage (e07), dual `.animate` (e08), file-level portrait aspect (e09) |
+| `experiments/*_storyboard.png` | the two storyboards a verdict depends on visually (e04, e05; 103 kB together) |
+| `results/cross-fixtures.txt` | the branches' own fixtures run through all three validators |
 
 Reproduce (ManimGX 0.1.1 on PATH, uv available for ty):
 

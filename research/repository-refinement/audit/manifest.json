@@ -1,0 +1,1104 @@
+{
+  "schema_version": 1,
+  "audit": "repository-refinement",
+  "status": "complete",
+  "comparative_audit_complete": true,
+  "behavioral_evaluation": "specified, not run (evidence/evaluation-suite.md)",
+  "shared_baseline_sha": "78460de297a3fc2ca1713cc5dc0fe62752de7d78",
+  "main_at_audit_start": "78460de297a3fc2ca1713cc5dc0fe62752de7d78",
+  "preliminary_research_commit": "937da07c829a2c9ef9f3bffb84f5e9776e928b85",
+  "audited_revisions": {
+    "test-codex": "644b6640f3709b35c42a50248c13902e18fdfe36",
+    "test-antigravity": "014113997bd09d13fd3e40d1b504a684248a2679"
+  },
+  "audit_date": "2026-11-30",
+  "environment": {
+    "os": "Linux 7.3 x86_64",
+    "gpu": "integrated AMD via Vulkan (RADV)",
+    "python": "3.14.8",
+    "uv": "0.13.10",
+    "ty": "0.0.112",
+    "numpy": "2.5.5"
+  },
+  "manimgx_version": "0.1.1",
+  "external_revisions": {
+    "adithya-s-k/manim_skill": "cef045011722d285692e3381d12d4d637da56e18",
+    "marcelo-earth/generative-manim": "f681cc78a6b1cad8443b6af4b3a1adbfed9d3e0e",
+    "Wing900/ManimCat": "378e4dc31bdac4c8799ecc236db644ff7c3ebc25",
+    "Yusuke710/manim-skill": "a0048d9e265499038f34a9aa58ff16d306b5034c",
+    "NousResearch/hermes-agent": "c3e2ce5f2993534cb3da95a0abbbd90039723ba7",
+    "agentskills/agentskills": "83021e2be457a9b6679148719c1f6074f0ad975e",
+    "academa-labs/manimgx": "1fb4dd7327bf5ed7d0c40d022c05cb816455ae1d",
+    "HarleyCoops/Math-To-Manim": "0457f8c0f2e060aca6c8a15f3742f479495bed03"
+  },
+  "external_revision_notes": "Branches used other hermes-agent SHAs (1c99563, c1cd914); skills/creative/manim-video is identical at all three.",
+  "independent_findings": {
+    "baseline": [
+      "BASE-01",
+      "BASE-02",
+      "BASE-03",
+      "BASE-04",
+      "BASE-05",
+      "BASE-06",
+      "BASE-07",
+      "BASE-08",
+      "BASE-09",
+      "BASE-10",
+      "BASE-11",
+      "BASE-12"
+    ],
+    "external": [
+      "IND-01",
+      "IND-02",
+      "IND-03",
+      "IND-04",
+      "IND-05",
+      "IND-06",
+      "IND-07",
+      "IND-08",
+      "IND-09",
+      "IND-10",
+      "IND-11",
+      "IND-12",
+      "IND-13",
+      "IND-14",
+      "IND-15",
+      "IND-16",
+      "IND-17",
+      "IND-18",
+      "IND-19",
+      "IND-20",
+      "IND-21",
+      "IND-22",
+      "IND-23"
+    ],
+    "document": "01-independent-research.md"
+  },
+  "implementation_finding_references": {
+    "test-codex": [
+      "test-codex-01",
+      "test-codex-02",
+      "test-codex-03",
+      "test-codex-04",
+      "test-codex-05",
+      "test-codex-06",
+      "test-codex-07",
+      "test-codex-08"
+    ],
+    "test-antigravity": [
+      "AG-001",
+      "AG-002",
+      "AG-003",
+      "AG-004",
+      "AG-005",
+      "AG-006",
+      "AG-007",
+      "AG-008",
+      "AG-009",
+      "AG-010",
+      "AG-011",
+      "AG-012",
+      "AG-013",
+      "AG-014",
+      "AG-015",
+      "AG-016",
+      "AG-017",
+      "AG-018",
+      "AG-019",
+      "AG-020",
+      "AG-021",
+      "AG-022",
+      "AG-023",
+      "AG-024",
+      "AG-025",
+      "AG-026",
+      "AG-027",
+      "AG-028"
+    ]
+  },
+  "audit_findings": [
+    {
+      "id": "AUD-01",
+      "title": "Render-stage layout findings recorded",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-01"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "1f9d5a9"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "05-independent-validation.md#3 C1"
+      ]
+    },
+    {
+      "id": "AUD-02",
+      "title": "Draft at the delivery aspect; file-level aspect",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-01"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "1f9d5a9",
+        "6710099"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "evidence/experiments/e09_portrait_config.py"
+      ]
+    },
+    {
+      "id": "AUD-03",
+      "title": "--check-subtitles SRT timing gate",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-02"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "dd61f0d"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "05 C2"
+      ]
+    },
+    {
+      "id": "AUD-04",
+      "title": "Run-scoped manifests",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-03"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "5d92871"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "05 C3"
+      ]
+    },
+    {
+      "id": "AUD-05",
+      "title": "Arc and reveal chosen by the viewer's question",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-04",
+        "IND-11"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "arch",
+      "evidence_strength": "W",
+      "commits": [
+        "6710099"
+      ],
+      "depends_on": [
+        "AUD-43"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-06",
+      "title": "Defect-and-consequence review replaces 0-1 scores",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-04",
+        "BASE-11"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "arch",
+      "evidence_strength": "W",
+      "commits": [
+        "6710099"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-07",
+      "title": "No-vision/no-playback fallback",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-04",
+        "BASE-06",
+        "IND-17"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "M",
+      "commits": [
+        "6710099"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-08",
+      "title": "Stage H wording makes --midpoints sound optional",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-04"
+      ],
+      "severity": "Low",
+      "verdict": "Prefer baseline",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "6710099"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-09",
+      "title": "Harness-neutral research-synthesis section 5",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-04"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "6710099"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-10",
+      "title": "Narration wording",
+      "branch": "test-codex",
+      "related": [
+        "test-codex-02"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "dd61f0d"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-11",
+      "title": "Runtime provenance pointer to repository research",
+      "branch": "test-codex",
+      "related": [],
+      "severity": "Informational",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "644b664"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-12",
+      "title": "MathTypst guidance and outer-$ warning",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-001",
+        "IND-04"
+      ],
+      "severity": "Low",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79",
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "evidence/experiments/e03_api_claims.py",
+        "evidence/experiments/e04_mathtypst_derivation.py"
+      ]
+    },
+    {
+      "id": "AUD-13",
+      "title": "self.say bracket checks",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-002"
+      ],
+      "severity": "Low",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79",
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-14",
+      "title": "DecimalNumber.animate.set_value warning",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-003"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79",
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "evidence/experiments/e05_decimal_morph.py",
+        "evidence/experiments/e05_decimal_morph_storyboard.png"
+      ]
+    },
+    {
+      "id": "AUD-15",
+      "title": "Offline CE/GL method warnings",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-004"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "evidence/results/cross-fixtures.txt"
+      ]
+    },
+    {
+      "id": "AUD-16",
+      "title": "Wider failure classification",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-005"
+      ],
+      "severity": "Low",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "4af4c79"
+      ],
+      "depends_on": [
+        "AUD-01"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-17",
+      "title": "Stage timeout default 600 s labelled scene",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-006"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79"
+      ],
+      "depends_on": [
+        "AUD-01"
+      ],
+      "evidence": [
+        "evidence/experiments/e06_slow_scene.py"
+      ]
+    },
+    {
+      "id": "AUD-18",
+      "title": "M:SS times and timestamp-first revision",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-007",
+        "IND-07"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79",
+        "0114955"
+      ],
+      "depends_on": [
+        "AUD-01"
+      ],
+      "evidence": [
+        "05 A-7"
+      ]
+    },
+    {
+      "id": "AUD-19",
+      "title": "Doc-export drift test checks 15 of 59 names",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-008",
+        "IND-15",
+        "BASE-08"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept with modifications",
+      "kind": "evidence",
+      "evidence_strength": "S",
+      "commits": [
+        "4af4c79"
+      ],
+      "depends_on": [
+        "AUD-39"
+      ],
+      "evidence": [
+        "evidence/experiments/e07_drift_regex_coverage.py"
+      ]
+    },
+    {
+      "id": "AUD-20",
+      "title": "Dim-and-reveal, annotation lifecycle, informative ending",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-009"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "W",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-21",
+      "title": "Numeric opacity/density/negative-space rules",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-009",
+        "IND-13"
+      ],
+      "severity": "Low",
+      "verdict": "Reject",
+      "kind": "arch",
+      "evidence_strength": "W",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-22",
+      "title": "Narration craft, Sound.of/.duck, cache refresh",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-010"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-23",
+      "title": "Arcs, decomposition, paper/architecture, divergence",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-011",
+        "IND-12",
+        "IND-14"
+      ],
+      "severity": "Low",
+      "verdict": "Accept with modifications",
+      "kind": "arch",
+      "evidence_strength": "W",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [
+        "AUD-43"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-24",
+      "title": "VFR to FFmpeg fps= note",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-012"
+      ],
+      "severity": "Informational",
+      "verdict": "Defer",
+      "kind": "evidence",
+      "evidence_strength": "W",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-25",
+      "title": "Introspect before patching; anti-loop guard",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-013",
+        "IND-05"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept (introspection); prefer baseline (anti-loop)",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-26",
+      "title": "Write outside the user's code repository",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-014",
+        "IND-19"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "W",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-27",
+      "title": "Pitfalls: Text spaces, foreground vs fixed, white text",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-015"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "evidence/fixtures/f07_light_background.py"
+      ]
+    },
+    {
+      "id": "AUD-28",
+      "title": "Provenance and notices",
+      "branch": "test-antigravity",
+      "related": [
+        "AG-016"
+      ],
+      "severity": "Informational",
+      "verdict": "Accept with modifications",
+      "kind": "impl",
+      "evidence_strength": "M",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-29",
+      "title": "Live fresh-session E2E claims without artifacts",
+      "branch": "test-antigravity",
+      "related": [],
+      "severity": "Low",
+      "verdict": "Not evidence",
+      "kind": "evidence",
+      "evidence_strength": "S",
+      "commits": [
+        "0141139"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-30",
+      "title": "Cumulative SKILL.md and reference growth",
+      "branch": "test-antigravity",
+      "related": [],
+      "severity": "Low",
+      "verdict": "Simplify",
+      "kind": "arch",
+      "evidence_strength": "S",
+      "commits": [
+        "0114955"
+      ],
+      "depends_on": [
+        "AUD-44"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-31",
+      "title": "Motion must keep claimed invariants",
+      "branch": "independent",
+      "related": [
+        "IND-02"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "evidence/experiments/e01_invariant_assert_every_frame.py",
+        "evidence/experiments/e02_transform_vs_rotate_rod.py",
+        "evidence/fixtures/f05_transform_rod.py"
+      ]
+    },
+    {
+      "id": "AUD-32",
+      "title": "Frontmatter outside the Agent Skills spec",
+      "branch": "independent",
+      "related": [
+        "BASE-02"
+      ],
+      "severity": "Medium",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "01-independent-research.md#A2 BASE-02"
+      ]
+    },
+    {
+      "id": "AUD-33",
+      "title": "Description's first 60 characters",
+      "branch": "independent",
+      "related": [
+        "BASE-03",
+        "IND-18"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [
+        "AUD-32"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-34",
+      "title": "Two-component points crash at run time",
+      "branch": "independent",
+      "related": [
+        "BASE-04"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "evidence/fixtures/f01_point2d.py"
+      ]
+    },
+    {
+      "id": "AUD-35",
+      "title": "No algorithm/data/system-diagram guidance",
+      "branch": "independent+test-antigravity",
+      "related": [
+        "BASE-05",
+        "IND-14",
+        "AG-011"
+      ],
+      "severity": "Medium",
+      "verdict": "Synthesize",
+      "kind": "gap",
+      "evidence_strength": "M",
+      "commits": [],
+      "depends_on": [
+        "AUD-43"
+      ],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-36",
+      "title": "Python random not checked for seeding",
+      "branch": "independent",
+      "related": [
+        "BASE-09"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "evidence/fixtures/f10_unseeded_random.py"
+      ]
+    },
+    {
+      "id": "AUD-37",
+      "title": "[ok ] stage status with problems; exit 0",
+      "branch": "independent",
+      "related": [
+        "BASE-10"
+      ],
+      "severity": "Medium",
+      "verdict": "Synthesize",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [
+        "AUD-01",
+        "AUD-17"
+      ],
+      "evidence": [
+        "evidence/fixtures/f13_midway_collision.py",
+        "evidence/results/baseline.json"
+      ]
+    },
+    {
+      "id": "AUD-38",
+      "title": "Honour a user-specified method or proof",
+      "branch": "independent",
+      "related": [
+        "IND-01"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "W",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-39",
+      "title": "m.Fal documented at package root",
+      "branch": "independent",
+      "related": [
+        "BASE-01"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "impl",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "evidence/experiments/e03_api_claims.py"
+      ]
+    },
+    {
+      "id": "AUD-40",
+      "title": "Did-you-mean for missing exports",
+      "branch": "independent",
+      "related": [
+        "IND-05"
+      ],
+      "severity": "Low",
+      "verdict": "Accept",
+      "kind": "gap",
+      "evidence_strength": "M",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-41",
+      "title": "No behavioural evaluation of instructions",
+      "branch": "all",
+      "related": [
+        "BASE-07",
+        "IND-16"
+      ],
+      "severity": "Medium",
+      "verdict": "Defer",
+      "kind": "evidence",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-42",
+      "title": "Long-form multi-scene production",
+      "branch": "all",
+      "related": [
+        "IND-22",
+        "AG-028"
+      ],
+      "severity": "Low",
+      "verdict": "Defer",
+      "kind": "gap",
+      "evidence_strength": "W",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-43",
+      "title": "Two conflicting narrative structures",
+      "branch": "test-codex x test-antigravity",
+      "related": [
+        "test-codex-04",
+        "AG-011",
+        "IND-11"
+      ],
+      "severity": "Low",
+      "verdict": "Synthesize",
+      "kind": "arch",
+      "evidence_strength": "M",
+      "commits": [
+        "6710099",
+        "0114955"
+      ],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-44",
+      "title": "SKILL.md facts list accumulation",
+      "branch": "all",
+      "related": [
+        "BASE-12"
+      ],
+      "severity": "Low",
+      "verdict": "Simplify",
+      "kind": "arch",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "06-audit-findings.md"
+      ]
+    },
+    {
+      "id": "AUD-45",
+      "title": "No branch improves detection on pre-registered fixtures",
+      "branch": "all",
+      "related": [],
+      "severity": "Informational",
+      "verdict": "Observation",
+      "kind": "evidence",
+      "evidence_strength": "S",
+      "commits": [],
+      "depends_on": [],
+      "evidence": [
+        "evidence/results/baseline.json",
+        "evidence/results/test-codex.json",
+        "evidence/results/test-antigravity.json"
+      ]
+    }
+  ],
+  "validation": {
+    "tests": {
+      "baseline": {
+        "passed": 69,
+        "seconds": 81.5
+      },
+      "test-codex": {
+        "passed": 82,
+        "seconds": 91.7
+      },
+      "test-antigravity": {
+        "passed": 75,
+        "seconds": 88.5
+      }
+    },
+    "ci": {
+      "test-codex@644b664": "ubuntu/macos/windows success",
+      "test-antigravity@0141139": "ubuntu/macos/windows success"
+    },
+    "fixture_suite": {
+      "fixtures": 13,
+      "identical_outcomes_across_versions": true,
+      "false_positives": 0,
+      "results": [
+        "evidence/results/baseline.json",
+        "evidence/results/test-codex.json",
+        "evidence/results/test-antigravity.json"
+      ]
+    },
+    "reproductions": {
+      "C1": "reproduced",
+      "C1b": "reproduced",
+      "C2": "reproduced",
+      "C3": "reproduced",
+      "A-1": "verified",
+      "A-2": "verified (source)",
+      "A-3": "verified (visual)",
+      "A-4": "verified",
+      "A-5": "verified",
+      "A-6": "regression found",
+      "A-7": "reproduced",
+      "A-8": "contradicted",
+      "A-9": "verified",
+      "AG-012 FFmpeg note": "unverified",
+      "AG Tier-3 E2E": "reported only",
+      "Codex agent trials": "failed to start (reported)"
+    },
+    "experiments": [
+      "e01",
+      "e02",
+      "e03",
+      "e04",
+      "e05",
+      "e06",
+      "e07",
+      "e08",
+      "e09"
+    ]
+  },
+  "integration": {
+    "plan": "07-integration-plan.md",
+    "order": [
+      "cherry-pick 1f9d5a9",
+      "cherry-pick dd61f0d",
+      "cherry-pick 5d92871 + follow-up (AUD-04)",
+      "cherry-pick 6710099 + follow-up (AUD-08)",
+      "checkout 4af4c79 validator files",
+      "re-implement AG pipeline items (AUD-16/17/18)",
+      "stage status (AUD-37)",
+      "validator fixes (AUD-34/36/40)",
+      "drift test + m.Fal (AUD-19/39)",
+      "docs synthesis from 0114955",
+      "narrative table, algorithms, route fidelity (AUD-43/35/38)",
+      "invariants (AUD-31)",
+      "frontmatter (AUD-32/33)",
+      "provenance/notices/changelog"
+    ],
+    "dry_run": {
+      "codex_first": "4/4 clean; AG 4af4c79 and 0114955 conflict",
+      "antigravity_first": "AG clean; all 4 codex commits conflict"
+    },
+    "mechanically_ready_steps": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "requires_implementation": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  },
+  "known_limitations": [
+    "No behavioural (agent-following-skill) evaluation was run by any process.",
+    "Only Linux was exercised locally; macOS/Windows rely on the branches' CI runs.",
+    "External repositories were read, not executed.",
+    "The integrated result is planned and dry-run, not built or tested."
+  ],
+  "remaining_blockers": [
+    "Authorization to integrate production changes.",
+    "Behavioural runs B1-B9 before merging instruction changes to main."
+  ]
+}

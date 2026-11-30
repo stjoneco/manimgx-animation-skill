@@ -254,3 +254,58 @@ A proposed change earns a place only if:
 Expected from a strong branch (predictions to check): fixes for BASE-01/02/04/09/10; executable
 documentation; invariant-preserving motion; route fidelity; algorithm/diagram coverage; no
 fixed palettes; no CE-only advice (Pango monospace fonts, LaTeX installs).
+
+---
+
+## Part B — after reading the experimental branches
+
+Part A was committed as `937da07` before either branch was checked out. Everything below was
+learned or done afterwards.
+
+### B1. Sequencing record
+
+- Before Part A: only commit titles of both branches (visible in `git log --graph --all`).
+- After Part A: handoffs, diffs, reproductions C1–C3 and A-1…A-9, experiment e04, and the
+  fixture-suite runs on both branches.
+- No Part A text, fixture or expectation was edited after `937da07` (`git diff 937da07 --
+  research/repository-refinement/audit/01-independent-research.md` shows only this Part B
+  appended).
+
+### B2. Predictions from A5 vs what the branches did
+
+| Prediction ("a strong branch would…") | Codex | Antigravity |
+|---|---|---|
+| fix BASE-01 (`m.Fal`) | no | no (its drift test misses it, AUD-19) |
+| fix BASE-02 (spec frontmatter) | no — but its handoff reports Codex's `quick_validate.py` rejecting the same keys, an independent confirmation | no |
+| fix BASE-04 (2D points) | no | no |
+| fix BASE-09/10 (seeding, `[ok ]` status) | no / no (inherits it in AUD-01) | no / no |
+| executable documentation | no | partly (narrow test) |
+| invariants during motion | no | no |
+| route fidelity | researched (ManimCat), not implemented | no |
+| algorithm / diagram coverage | no | architecture and papers only |
+| no fixed palettes or house numbers | yes (removed fixed reveal and scores) | added numeric hierarchy rules |
+| no CE-only advice | yes | yes |
+
+The branches' strongest work lies elsewhere — pipeline evidence (Codex) and engine traps
+(Antigravity) — which is why their findings complement this research more than they overlap.
+
+### B3. Discoveries this audit did not make independently
+
+From Codex: render-format layout evidence lost (C1); stale review copied into new manifests
+(C3); SRT timing problems pass (C2). From Antigravity: `DecimalNumber.animate.set_value`
+morphing (A-3); bracketless `say` stretching (A-2, documented engine behaviour); `Text` spaces;
+`Sound.of`/`.duck`; `M:SS` times; additive `.animate` (A-9). All re-verified here before use.
+
+### B4. Changes to Part A classifications
+
+- IND-04 (`MathTypst`): strengthened and bounded by e04 — `TransformMatchingShapes` works but
+  matches by shape; keep `MathTex` for derivations.
+- IND-07 (timestamp-first): now implemented by Antigravity (AUD-18).
+- IND-11 (question → arc): matched by Codex (AUD-05); conflicts with Antigravity's additions,
+  resolved in AUD-43.
+- IND-13 (no fixed house numbers): contradicts Antigravity's AUD-21; kept.
+- IND-15 (executable documentation): Antigravity's test shows why coverage must be measured
+  (AUD-19).
+- IND-17 (no-vision fallback): matched by Codex (AUD-07).
+- New after reading Antigravity's pipeline: timeouts misclassified as scene defects (AUD-17),
+  found by testing its feature, not from its documentation.

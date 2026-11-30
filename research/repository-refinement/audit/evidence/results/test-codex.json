@@ -1,0 +1,355 @@
+{
+  "label": "test-codex",
+  "skill_dir": "manimgx",
+  "results": [
+    {
+      "fixture": "f01_point2d.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.99,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 1,
+        "seconds": 0.58,
+        "scene_error": true,
+        "layout": null,
+        "tail": [
+          "ValueError: could not broadcast input array from shape (2,) into shape (3,)"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 1,
+        "seconds": 1.07,
+        "tail": [
+          "",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f02_root_export.py",
+      "validator": {
+        "exit": 1,
+        "seconds": 0.86,
+        "errors": [
+          "error: L7: installed ManimGX has no `m.Fal`"
+        ],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 1,
+        "seconds": 0.46,
+        "scene_error": false,
+        "layout": null,
+        "tail": [
+          "hint: ManimGX has no Fal"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 1,
+        "seconds": 0.9,
+        "tail": [
+          "",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f03_nested_braces.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.81,
+        "errors": [],
+        "warnings": [
+          "warning: L7: `{{ \\frac{a}{b} \u2026}}` holds braces; ManimGX 0.1.1 splits such parts wrongly. Pass separate strings instead: MathTex(r\"\\frac{a}{b}\", \"+ c\")"
+        ]
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.53,
+        "scene_error": false,
+        "layout": "layout: no problems in 1 sample",
+        "tail": [
+          "layout: no problems in 1 sample"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.62,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 1 sample",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f04_broken_tex.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.82,
+        "errors": [],
+        "warnings": [
+          "warning: L7: MathTex part '\\\\frac{a}{} + 1': \\frac argument 2 is empty (`{}`); mitex renders a blank slot"
+        ]
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.5,
+        "scene_error": false,
+        "layout": "layout: no problems in 1 sample",
+        "tail": [
+          "layout: no problems in 1 sample"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.48,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 1 sample",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f05_transform_rod.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.91,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.59,
+        "scene_error": false,
+        "layout": "layout: no problems in 2 samples",
+        "tail": [
+          "layout: no problems in 2 samples"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.6,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 1 sample",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f06_typst_identifier.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.88,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 1,
+        "seconds": 0.51,
+        "scene_error": true,
+        "layout": null,
+        "tail": [
+          "TypstError: unknown variable: PF (source bytes 87..89)"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 1,
+        "seconds": 0.97,
+        "tail": [
+          "",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f07_light_background.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.84,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.55,
+        "scene_error": false,
+        "layout": "layout: no problems in 2 samples",
+        "tail": [
+          "layout: no problems in 2 samples"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.6,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 1 sample",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f08_clean.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 1.05,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.66,
+        "scene_error": false,
+        "layout": "layout: no problems in 3 samples",
+        "tail": [
+          "layout: no problems in 3 samples"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.7,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 2 samples",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f09_ignored_kwargs.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.79,
+        "errors": [],
+        "warnings": [
+          "warning: L9: `Surface(should_make_jagged=\u2026)` is accepted but ignored by the installed ManimGX",
+          "warning: L11: `next_section(skip_animations=\u2026)` is accepted but ignored by the installed ManimGX"
+        ]
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.54,
+        "scene_error": false,
+        "layout": "layout: not checked (a 3D scene)",
+        "tail": [
+          "layout: not checked (a 3D scene)"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.66,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 not checked (a 3D scene)",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f10_unseeded_random.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.81,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.57,
+        "scene_error": false,
+        "layout": "layout: no problems in 1 sample",
+        "tail": [
+          "layout: no problems in 1 sample"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.48,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 1 sample",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f11_fixed_in_frame_2d.py",
+      "validator": {
+        "exit": 1,
+        "seconds": 0.82,
+        "errors": [
+          "error: ty: f11_fixed_in_frame_2d.py:8:9: error[missing-attribute] Object of type `Self@construct` has no attribute `add_fixed_in_frame_mobjects`"
+        ],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 1,
+        "seconds": 0.44,
+        "scene_error": false,
+        "layout": null,
+        "tail": [
+          "hint: did you mean add_foreground_mobjects or add_foreground_mobject?"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 1,
+        "seconds": 0.85,
+        "tail": [
+          "",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f12_label_drift.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.81,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.54,
+        "scene_error": false,
+        "layout": "layout: no problems in 3 samples",
+        "tail": [
+          "layout: no problems in 3 samples"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.57,
+        "tail": [
+          "[ok ] inspect:midpoints \u2014 no problems in 2 samples",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    },
+    {
+      "fixture": "f13_midway_collision.py",
+      "validator": {
+        "exit": 0,
+        "seconds": 0.82,
+        "errors": [],
+        "warnings": []
+      },
+      "inspect": {
+        "exit": 0,
+        "seconds": 0.65,
+        "scene_error": false,
+        "layout": "layout: no problems in 1 sample",
+        "tail": [
+          "layout: no problems in 1 sample"
+        ]
+      },
+      "pipeline_midpoints": {
+        "exit": 0,
+        "seconds": 1.81,
+        "tail": [
+          "    midpoints: [1] t=1s (f13_midway_collision.py:16)  fixed (Text 'fixed label') and moving (Text 'moving label'): texts overlap",
+          "manifest: <work>/proj/manifest.json"
+        ]
+      }
+    }
+  ]
+}
