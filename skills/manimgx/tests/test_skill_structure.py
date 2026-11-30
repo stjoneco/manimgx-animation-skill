@@ -3,11 +3,14 @@
 import ast
 import json
 import re
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from conftest import EXAMPLES, SKILL
+from validate_scene import manimgx_python
 
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
@@ -91,3 +94,19 @@ def test_scripts_have_cli_help():
     for name in ("doctor.py", "validate_scene.py", "render_pipeline.py"):
         src = (SKILL / "scripts" / name).read_text(encoding="utf-8")
         assert "argparse" in src and '__name__ == "__main__"' in src, name
+
+
+@pytest.mark.render
+def test_documented_manimgx_exports_exist():
+    """Every backticked `m.Name` referenced in SKILL.md and references/*.md exists in installed ManimGX."""
+    py = manimgx_python(None)
+    assert py, "manimgx python not found"
+    out = subprocess.check_output([py, "-c", "import json, manimgx as m; print(json.dumps(sorted(dir(m))))"], text=True)
+    exports = set(json.loads(out))
+    placeholders = {"Name", "X", "y"}
+    missing: list[str] = []
+    for md in sorted([SKILL / "SKILL.md", *SKILL.glob("references/*.md")]):
+        for name in sorted(set(re.findall(r"`m\.([A-Za-z_][A-Za-z0-9_]*)`", md.read_text(encoding="utf-8")))):
+            if name not in exports and name not in placeholders:
+                missing.append(f"{md.name}: m.{name}")
+    assert not missing, f"documented exports missing from installed manimgx: {missing}"

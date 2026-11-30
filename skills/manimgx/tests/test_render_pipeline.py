@@ -147,6 +147,7 @@ def test_duration_and_decode_are_delivery_gates(tmp_path, monkeypatch, expected,
 
 @pytest.mark.parametrize("args", [
     ["--expect-duration", "nan"], ["--contact-times", "1,-2"], ["--contact-times", "1,"],
+    ["--contact-times", "1:75"], ["--times", "bad"], ["--timeout", "-5"],
     ["--contact-sheet", "0"], ["--skip-draft", "--decode"],
 ])
 def test_pipeline_rejects_invalid_review_options(args):
@@ -240,4 +241,22 @@ layout: no problems in 3 samples
     assert len(p["timeline"]) == 3
     assert midpoint_times(p["timeline"]) == ["1", "3.75"]
     assert classify_failure("error: no GPU adapter found") == "environment"
-    assert classify_failure("NameError: name 'foo' is not defined") == "scene"
+    assert classify_failure("OSError: [Errno 28] No space left on device") == "environment"
+    assert classify_failure("MemoryError: unable to allocate") == "environment"
+    assert classify_failure("", "", returncode=-9) == "environment"
+    assert classify_failure("NameError: name 'foo' is not defined", returncode=1) == "scene"
+
+
+def test_parse_timestamps_and_timeout(tmp_path):
+    from render_pipeline import parse_inspect_times, parse_seconds, run
+
+    assert parse_seconds("12.5") == 12.5
+    assert parse_seconds("1:15") == 75.0
+    assert parse_seconds("0:04.5") == 4.5
+    assert parse_seconds("1:02:03") == 3723.0
+    assert parse_inspect_times("0:30, 1:15.5, end") == ["30", "75.5", "end"]
+    for bad in ("", "-1", "1:60", "1:2:3:4", "nan"):
+        with pytest.raises(ValueError):
+            parse_seconds(bad)
+    r = run([sys.executable, "-c", "import time; time.sleep(2)"], tmp_path, timeout=0.05)
+    assert r["returncode"] == 124 and r.get("timed_out") is True and "timed out" in r["stderr"]

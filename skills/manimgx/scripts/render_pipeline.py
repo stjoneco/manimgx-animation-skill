@@ -331,9 +331,26 @@ def free_path(path: Path, overwrite: bool) -> Path:
         k += 1
 
 
-def run(cmd: list[str], cwd: Path) -> dict[str, Any]:
+STAGE_TIMEOUT: float | None = 600.0
+
+
+def run(cmd: list[str], cwd: Path, *, timeout: float | None = -1.0) -> dict[str, Any]:
+    effective = STAGE_TIMEOUT if timeout == -1.0 else timeout
     t0 = time.perf_counter()
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=effective)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        msg = f"timed out after {effective:g}s (check for an infinite loop or heavy per-frame rebuild)"
+        return {
+            "command": cmd,
+            "returncode": 124,
+            "seconds": round(time.perf_counter() - t0, 2),
+            "stdout": out,
+            "stderr": f"{err}\n{msg}".strip() if err else msg,
+            "timed_out": True,
+        }
     return {
         "command": cmd,
         "returncode": r.returncode,
@@ -350,11 +367,20 @@ _ENVIRONMENT_MARKERS = (
     "read-only file system",
     "permission denied",
     "command not found",
+    "no space left on device",
+    "out of memory",
+    "cannot allocate memory",
+    "memoryerror",
+    "segmentation fault",
+    "sigsegv",
+    "sigkill",
 )
 
 
-def classify_failure(stderr: str, stdout: str = "") -> str:
+def classify_failure(stderr: str, stdout: str = "", returncode: int | None = None) -> str:
     """'environment' (report it; editing the scene will not help) or 'scene' (repairable)."""
+    if returncode is not None and returncode < 0:
+        return "environment"
     text = f"{stderr}\n{stdout}".lower()
     return "environment" if any(marker in text for marker in _ENVIRONMENT_MARKERS) else "scene"
 
@@ -409,6 +435,49 @@ def manimgx_version(cli: str) -> str | None:
     return r.stdout.strip().split()[-1] if r.returncode == 0 else None
 
 
+def parse_seconds(raw: str) -> float:
+    """Parse seconds (`12.5`) or clock timestamps (`1:15`, `0:04.5`, `1:02:03`) into seconds."""
+    token = raw.strip()
+    if not token:
+        raise ValueError("empty timestamp")
+    if ":" not in token:
+        val = float(token)
+        if not math.isfinite(val) or val < 0:
+            raise ValueError(f"invalid seconds: {raw!r}")
+        return val
+    parts = token.split(":")
+    if len(parts) not in (2, 3) or any(not p.strip() for p in parts):
+        raise ValueError(f"invalid clock timestamp: {raw!r}")
+    if len(parts) == 2:
+        mins = int(parts[0])
+        secs = float(parts[1])
+        hours = 0
+    else:
+        hours = int(parts[0])
+        mins = int(parts[1])
+        secs = float(parts[2])
+        if mins < 0 or mins >= 60:
+            raise ValueError(f"minutes out of range in {raw!r}")
+    if hours < 0 or mins < 0 or not math.isfinite(secs) or secs < 0 or secs >= 60:
+        raise ValueError(f"clock timestamp out of range: {raw!r}")
+    return hours * 3600 + mins * 60 + secs
+
+
+def parse_inspect_times(raw: str) -> list[str]:
+    """Normalize comma-separated `--times` (seconds, `M:SS`, or `end`) for `manimgx inspect -t`."""
+    out: list[str] = []
+    for item in raw.split(","):
+        tok = item.strip()
+        if not tok:
+            raise ValueError("empty entry in --times")
+        if tok == "end":
+            out.append("end")
+        else:
+            secs = parse_seconds(tok)
+            out.append(f"{secs:.4f}".rstrip("0").rstrip(".") or "0")
+    return out
+
+
 def sequence_times(spec: str) -> list[str]:
     """'4:6:5' → five evenly spaced times from 4 s to 6 s."""
     a, b, n = spec.split(":")
@@ -424,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("file", type=Path)
     ap.add_argument("scene", nargs="?", help="scene class (needed if the file has several)")
     ap.add_argument("--project", type=Path, help="project dir: previews/, output/, manifest.json")
-    ap.add_argument("--times", help="extra inspect times, e.g. 1.5,8,end")
+    ap.add_argument("--times", help="extra inspect times in seconds, M:SS, or `end`, e.g. 1.5,1:15,end")
     ap.add_argument("--midpoints", action="store_true", help="also inspect the middle of every play that is not a wait")
     ap.add_argument("--sequence", action="append", default=[], help="START:END:N frames for a motion strip (repeatable)")
     ap.add_argument("--draft-res", default="1280x720")
@@ -439,10 +508,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-types", action="store_true", help="skip the ty type check inside validation")
     ap.add_argument("--expect-duration", type=float, metavar="SECONDS",
                     help="require the inspected scene clock to match within 0.01 s")
+    ap.add_argument("--timeout", type=float, default=600.0, metavar="SECONDS",
+                    help="per-stage subprocess timeout in seconds (0 disables; default 600)")
     ap.add_argument("--decode", action="store_true", help="require a full decode of the final (or draft) video")
     contact = ap.add_mutually_exclusive_group()
     contact.add_argument("--contact-sheet", type=int, metavar="N", help="tile N evenly spaced frames from the encoded video")
-    contact.add_argument("--contact-times", metavar="SECONDS", help="tile encoded frames at comma-separated times")
+    contact.add_argument("--contact-times", metavar="TIMES", help="tile encoded frames at comma-separated seconds or M:SS")
     ap.add_argument("--overwrite", action="store_true", help="replace existing outputs instead of numbering")
     ap.add_argument("--manifest", type=Path, help="manifest path (default: project or scene dir)")
     ap.add_argument("--title", help="title recorded in the manifest")
@@ -452,18 +523,37 @@ def main(argv: list[str] | None = None) -> int:
     contact_times = None
     if args.contact_times is not None:
         try:
-            contact_times = sorted(float(t) for t in args.contact_times.split(","))
+            contact_times = sorted(parse_seconds(t) for t in args.contact_times.split(","))
         except ValueError:
-            ap.error("--contact-times needs comma-separated seconds")
-        if any(not math.isfinite(t) or t < 0 for t in contact_times):
-            ap.error("--contact-times needs finite nonnegative seconds")
+            ap.error("--contact-times needs comma-separated finite nonnegative seconds or M:SS")
+    inspect_times = None
+    if args.times is not None:
+        try:
+            inspect_times = parse_inspect_times(args.times)
+        except ValueError:
+            ap.error("--times needs comma-separated finite nonnegative seconds, M:SS, or `end`")
+    if args.timeout is not None and (not math.isfinite(args.timeout) or args.timeout < 0):
+        ap.error("--timeout needs finite nonnegative seconds")
     if args.contact_sheet is not None and args.contact_sheet < 1:
         ap.error("--contact-sheet needs a positive frame count")
     if args.skip_draft and not args.final and (args.decode or args.contact_sheet or contact_times):
         ap.error("decode and contact sheets require a draft or final render")
     if args.expect_duration is not None and (not math.isfinite(args.expect_duration) or args.expect_duration < 0):
         ap.error("--expect-duration needs finite nonnegative seconds")
+    global STAGE_TIMEOUT
+    prev_timeout = STAGE_TIMEOUT
+    STAGE_TIMEOUT = None if args.timeout == 0 else args.timeout
+    try:
+        return _run_pipeline(args, contact_times, inspect_times)
+    finally:
+        STAGE_TIMEOUT = prev_timeout
 
+
+def _run_pipeline(
+    args: argparse.Namespace,
+    contact_times: list[float] | None,
+    inspect_times: list[str] | None,
+) -> int:
     scene_file = args.file.resolve()
     if not scene_file.is_file():
         print(f"error: {scene_file} not found", file=sys.stderr)
@@ -533,9 +623,9 @@ def main(argv: list[str] | None = None) -> int:
     r = run([cli, "inspect", *target, "-o", str(sb)], base)
     ok, parsed = inspect_result(r)
     if not ok:
-        kind = classify_failure(r["stderr"], r["stdout"])
+        kind = classify_failure(r["stderr"], r["stdout"], r["returncode"])
         stage("inspect", False, error_kind=kind, stderr=r["stderr"][-3000:] or r["stdout"][-3000:],
-              summary="environment problem: report it, do not edit the scene" if kind == "environment" else "scene failed to run")
+              summary="environment problem: report it, do not edit the scene" if kind == "environment" else ("inspect timed out" if r.get("timed_out") else "scene failed to run"))
         print(r["stderr"][-3000:] or r["stdout"][-3000:])
         return finish(manifest, args, previews, base)
     stage("inspect", True, summary=parsed.get("layout_summary"), command=r["command"], **parsed)
@@ -553,8 +643,8 @@ def main(argv: list[str] | None = None) -> int:
     extra: list[tuple[str, list[str]]] = []
     if args.midpoints and (mids := midpoint_times(parsed.get("timeline", []))):
         extra.append(("midpoints", mids))
-    if args.times:
-        extra.append(("moments", [t for t in args.times.split(",") if t]))
+    if inspect_times:
+        extra.append(("moments", inspect_times))
     for k, spec in enumerate(args.sequence):
         extra.append((f"sequence-{k + 1}", sequence_times(spec)))
     for name, times in extra:
@@ -563,7 +653,7 @@ def main(argv: list[str] | None = None) -> int:
         ok, sub = inspect_result(r)
         summary = sub["layout_summary"] if ok else (r["stderr"] or r["stdout"])[-1000:].strip()
         if not ok:
-            sub["error_kind"] = classify_failure(r["stderr"], r["stdout"])
+            sub["error_kind"] = classify_failure(r["stderr"], r["stdout"], r["returncode"])
         stage(f"inspect:{name}", ok, summary=summary, times=times, command=r["command"], **sub)
         for problem in sub.get("layout_problems", []):
             print(f"    {name}: {problem}")
@@ -578,7 +668,7 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.draft_res, args.draft_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
+        why = {"error_kind": classify_failure(r["stderr"], r["stdout"], r["returncode"])} if r["returncode"] else {}
         stage("draft", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
               command=r["command"], render_seconds=r["seconds"], probe=probe, **why)
         if r["returncode"] == 0:
@@ -600,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
+        why = {"error_kind": classify_failure(r["stderr"], r["stdout"], r["returncode"])} if r["returncode"] else {}
         stage("final", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
               command=cmd, render_seconds=r["seconds"], probe=probe, **why)
         if r["returncode"] == 0:
