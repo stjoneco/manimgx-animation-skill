@@ -44,10 +44,9 @@ unless the user named a place. Never overwrite their files; the pipeline numbers
 
 - **A**: one sentence core claim; audience and what they already own; in/out of scope;
   duration (default 30–90 s Standard), aspect (16:9), narration yes/no; for each input
-  image/paper: what it shows mathematically, and what must be preserved.
-  For a constrained brief, note the exact requested values, wording, sequence and prohibitions
-  alongside their source phrases. Mark flexible choices and defaults. Keep the list inline in
-  Quick mode. In longer work, carry its IDs into the storyboard's acceptance checks.
+  image/paper: what it shows mathematically, and what must be preserved. Hard requirements
+  (exact values, wording, order, prohibitions), each with the phrase it came from, apart from
+  defaults you chose; give them IDs that the storyboard's acceptance checks reuse.
 - **B**: reverse knowledge tree with a spine; every on-screen equation written once, correct;
   every number shown computed by code; proves-vs-illustrates stated; checks recorded with
   their actual output.
@@ -70,9 +69,6 @@ unless the user named a place. Never overwrite their files; the pipeline numbers
   confusing story → D; clutter/legibility → E/F; runtime error → F.
 - Each repair must cite the evidence that triggered it (error text, storyboard panel `#n`,
   timestamp, layout problem number).
-- For a visual repair, keep the previous numbered render. Compare the same encoded-video
-  checkpoints before and after, and sample one nearby previously passing beat or constraint
-  that the edit could affect. Keep review evidence with the source and render it describes.
 - Max 3 repair rounds for the same defect; after that, stop and report the blocker with the
   evidence and the options (simplify the visual, change representation, ask the user).
 - Never "fix" a failing check by deleting the check, hiding the problem off-frame, or claiming

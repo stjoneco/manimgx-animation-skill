@@ -7,6 +7,7 @@ existing file unless --overwrite is given (a numbered suffix is used instead).
 Examples:
     render_pipeline.py scene.py MyScene                      # validate, inspect, 720p30 draft
     render_pipeline.py scene.py MyScene --times 3.5,8,end    # also inspect chosen moments
+    render_pipeline.py scene.py MyScene --midpoints          # also inspect the middle of every play
     render_pipeline.py scene.py MyScene --sequence 4:6:6     # 6 frames across 4–6 s (motion)
     render_pipeline.py scene.py MyScene --final              # + 1080p60 final, manifest.json
     render_pipeline.py scene.py MyScene --final --skip-draft --project ./my-animation
@@ -293,7 +294,10 @@ for i, (t, pts, im) in enumerate(frames):
     sheet.paste(im.resize((w, h)), (x, y + 24))
     d.text((x + 6, y + 5), f"t={t:.3f}s  (frame PTS {pts:.3f}s)", fill=(230, 230, 230))
 sheet.save(dst)
-print(json.dumps([{"requested_s": round(t, 6), "frame_pts_s": round(pts, 6)} for t, pts, _ in frames]))
+# A picture with almost no tonal range is blank (empty stage, content off camera).
+flat = [(lambda e: e[1] - e[0] < 12)(im.convert("L").getextrema()) for _, _, im in frames]
+print(json.dumps([{"requested_s": round(t, 6), "frame_pts_s": round(pts, 6), "flat": f}
+                  for (t, pts, _), f in zip(frames, flat)]))
 """
     r = subprocess.run(
         [uv, "run", "-q", "--no-project", "--python", "3.14", "--with", "av", "--with", "pillow",
@@ -339,6 +343,25 @@ def run(cmd: list[str], cwd: Path) -> dict[str, Any]:
     }
 
 
+# Failures the scene code cannot fix: the machine, sandbox or install is the problem.
+_ENVIRONMENT_MARKERS = (
+    "no gpu adapter",
+    "failed to create vulkan",
+    "read-only file system",
+    "permission denied",
+    "command not found",
+)
+
+
+def classify_failure(stderr: str, stdout: str = "") -> str:
+    """'environment' (report it; editing the scene will not help) or 'scene' (repairable)."""
+    text = f"{stderr}\n{stdout}".lower()
+    return "environment" if any(marker in text for marker in _ENVIRONMENT_MARKERS) else "scene"
+
+
+_PLAY = re.compile(r"\s+#(\d+)\s+([\d.]+)[–-]\s*([\d.]+)s\s+(\S+)\s+(.*)$")
+
+
 def parse_inspect(stdout: str) -> dict[str, Any]:
     out: dict[str, Any] = {}
     m = re.search(r":\s+(\w+),\s+([\d.]+)\s+s,\s+(\d+)\s+plays?", stdout)
@@ -347,6 +370,12 @@ def parse_inspect(stdout: str) -> dict[str, Any]:
     m = re.search(r"^storyboard:\s+(.+)$", stdout, re.M)
     if m:
         out["storyboards"] = [s.strip() for s in m.group(1).split(",")]
+    plays = [
+        {"index": int(p[1]), "start_s": float(p[2]), "end_s": float(p[3]), "location": p[4], "action": p[5].strip()}
+        for p in map(_PLAY.match, stdout.splitlines()) if p
+    ]
+    if plays:
+        out["timeline"] = plays
     m = re.search(r"^layout:\s+(.+)$", stdout, re.M)
     out["layout_summary"] = m.group(1).strip() if m else None
     out["layout_problems"] = [ln.strip() for ln in stdout.splitlines() if re.match(r"\s+\[\d+", ln)]
@@ -359,6 +388,20 @@ def inspect_result(result: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     # ManimGX 0.1.1 uses exit 1 both for layout findings and for execution errors.
     completed = result["returncode"] in (0, 1) and "duration_s" in report and bool(report["layout_summary"])
     return completed, report
+
+
+def midpoint_times(timeline: list[dict[str, Any]], *, min_duration: float = 0.05) -> list[str]:
+    """The middle of every play that is not a wait: play endings alone miss mid-move collisions."""
+    times: list[str] = []
+    for play in timeline:
+        if play["action"].strip().lower().startswith("wait"):
+            continue
+        start, end = float(play["start_s"]), float(play["end_s"])
+        if end - start >= min_duration:
+            mid = f"{(start + end) / 2:.3f}".rstrip("0").rstrip(".")
+            if mid not in times:
+                times.append(mid)
+    return times
 
 
 def manimgx_version(cli: str) -> str | None:
@@ -382,6 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("scene", nargs="?", help="scene class (needed if the file has several)")
     ap.add_argument("--project", type=Path, help="project dir: previews/, output/, manifest.json")
     ap.add_argument("--times", help="extra inspect times, e.g. 1.5,8,end")
+    ap.add_argument("--midpoints", action="store_true", help="also inspect the middle of every play that is not a wait")
     ap.add_argument("--sequence", action="append", default=[], help="START:END:N frames for a motion strip (repeatable)")
     ap.add_argument("--draft-res", default="1280x720")
     ap.add_argument("--draft-fps", type=int, default=30)
@@ -489,7 +533,9 @@ def main(argv: list[str] | None = None) -> int:
     r = run([cli, "inspect", *target, "-o", str(sb)], base)
     ok, parsed = inspect_result(r)
     if not ok:
-        stage("inspect", False, summary="scene failed to run", stderr=r["stderr"][-3000:] or r["stdout"][-3000:])
+        kind = classify_failure(r["stderr"], r["stdout"])
+        stage("inspect", False, error_kind=kind, stderr=r["stderr"][-3000:] or r["stdout"][-3000:],
+              summary="environment problem: report it, do not edit the scene" if kind == "environment" else "scene failed to run")
         print(r["stderr"][-3000:] or r["stdout"][-3000:])
         return finish(manifest, args, previews, base)
     stage("inspect", True, summary=parsed.get("layout_summary"), command=r["command"], **parsed)
@@ -503,8 +549,10 @@ def main(argv: list[str] | None = None) -> int:
         if not matches:
             return finish(manifest, args, previews, base)
 
-    # 2b. targeted moments and motion strips
+    # 2b. play midpoints, targeted moments and motion strips
     extra: list[tuple[str, list[str]]] = []
+    if args.midpoints and (mids := midpoint_times(parsed.get("timeline", []))):
+        extra.append(("midpoints", mids))
     if args.times:
         extra.append(("moments", [t for t in args.times.split(",") if t]))
     for k, spec in enumerate(args.sequence):
@@ -512,9 +560,13 @@ def main(argv: list[str] | None = None) -> int:
     for name, times in extra:
         out = free_path(previews / f"{label}.{name}.png", args.overwrite)
         r = run([cli, "inspect", *target, "-t", ",".join(times), "-o", str(out)], base)
-        ok, parsed = inspect_result(r)
-        summary = parsed["layout_summary"] if ok else (r["stderr"] or r["stdout"])[-1000:].strip()
-        stage(f"inspect:{name}", ok, summary=summary, times=times, command=r["command"], **parsed)
+        ok, sub = inspect_result(r)
+        summary = sub["layout_summary"] if ok else (r["stderr"] or r["stdout"])[-1000:].strip()
+        if not ok:
+            sub["error_kind"] = classify_failure(r["stderr"], r["stdout"])
+        stage(f"inspect:{name}", ok, summary=summary, times=times, command=r["command"], **sub)
+        for problem in sub.get("layout_problems", []):
+            print(f"    {name}: {problem}")
     if failed:
         return finish(manifest, args, previews, base)
 
@@ -526,8 +578,9 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.draft_res, args.draft_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
+        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
         stage("draft", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=r["command"], render_seconds=r["seconds"], probe=probe)
+              command=r["command"], render_seconds=r["seconds"], probe=probe, **why)
         if r["returncode"] == 0:
             manifest["outputs"]["draft"] = {"path": str(draft), "sha256": sha256(draft), "resolution": args.draft_res, "fps": args.draft_fps, "probe": probe}
             manifest["reproduce"].append(" ".join(r["command"]))
@@ -547,8 +600,9 @@ def main(argv: list[str] | None = None) -> int:
         if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
             probe["problems"] += miss
             probe["ok"] = False
+        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
         stage("final", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=cmd, render_seconds=r["seconds"], probe=probe)
+              command=cmd, render_seconds=r["seconds"], probe=probe, **why)
         if r["returncode"] == 0:
             manifest["outputs"]["final"] = {"path": str(final), "sha256": sha256(final), "resolution": args.final_res, "fps": args.final_fps, "probe": probe}
             srt = final.with_suffix(".srt")
@@ -572,7 +626,12 @@ def main(argv: list[str] | None = None) -> int:
             sheet = free_path(previews / f"{label}.contact.png", args.overwrite)
             cs = contact_sheet(Path(video["path"]), sheet, args.contact_sheet, contact_times)
             ok_sheet = bool(cs.pop("ok", False))
-            stage("contact-sheet", ok_sheet, summary=cs.get("path") or cs.get("reason") or cs.get("stderr", "")[-300:], **cs)
+            summary = cs.get("path") or cs.get("reason") or cs.get("stderr", "")[-300:]
+            blank = [s["requested_s"] for s in cs.get("samples", []) if s.get("flat")]
+            if blank:
+                summary += f" (blank picture at t={blank}s: look at it)"
+                manifest["known_limitations"].append(f"Contact sheet shows a blank picture at t={blank}s.")
+            stage("contact-sheet", ok_sheet, summary=summary, **cs)
             if ok_sheet:
                 manifest["outputs"]["contact_sheet"] = cs["path"]
 

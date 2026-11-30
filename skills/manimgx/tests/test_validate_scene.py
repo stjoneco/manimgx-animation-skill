@@ -150,3 +150,28 @@ def test_installed_engine_facts(tmp_path):
     assert any("no `m.Circel`" in e for e in r["errors"])
     assert any("Surface(surface_piece_config" in w for w in r["warnings"])
     assert any("next_section(skip_animations" in w for w in r["warnings"])
+
+
+def test_latex_structure_arity_envs_and_dollars(tmp_path):
+    src = '''import manimgx as m
+
+class TexBugs(m.Scene):
+    def construct(self) -> None:
+        a = m.MathTex(r"\\frac{x}")
+        b = m.MathTex(r"\\frac{x}{}")
+        c = m.MathTex(r"\\begin{aligned} x &= 1 \\end{cases}")
+        d = m.MathTex(r"\\begin{aligned} x &= 1")
+        e = m.Tex(r"Area is $\\pi r^2")
+        ok = m.MathTex(r"\\tfrac14 + \\sqrt[3]{x} + \\hat\\imath")
+        self.add(a, b, c, d, e, ok)
+'''
+    r = validate(write(tmp_path, src), python=None, types=False)
+    errs = "\n".join(r["errors"])
+    warns = "\n".join(r["warnings"])
+    assert not r["ok"]
+    assert "expects 2 argument(s)" in errs
+    assert "does not match \\begin{aligned}" in errs
+    assert "has no matching \\end{aligned}" in errs
+    assert "unclosed `$`" in errs
+    assert "argument 2 is empty" in warns
+    assert "\\tfrac14" not in errs and "\\tfrac14" not in warns

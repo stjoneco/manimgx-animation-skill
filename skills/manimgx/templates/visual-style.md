@@ -29,7 +29,7 @@
 
 ## 3D (if any)
 - Lights: SunLight at …, AmbientLight … · Material: roughness …
-- Colorscale: … · Surface resolution: … · Text on plates (BackgroundRectangle 0.82)
+- Colorscale: … · Surface resolution: … · Text on plates (BackgroundRectangle 0.9)
 
 ## References / mood
 - …

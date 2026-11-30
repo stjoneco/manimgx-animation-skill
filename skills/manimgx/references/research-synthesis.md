@@ -92,12 +92,27 @@ runs it. What follows is what we kept, what we dropped, and why.
 - No sandboxing claims: scenes are local Python the user asked for; the validator screens
   obvious mistakes but is not a security boundary (the same caveat M2M states).
 
-## 6. What the motion and review code adds
+## 6. Second pass: the motion, review and repair code
 
-| Mechanism in Math-To-Manim | ManimGX adaptation |
+A deeper read of the same revision (source-provenance.md) found mechanisms the first pass had
+missed. Each was re-expressed for ManimGX and checked against 0.1.1 before it was kept.
+
+| Math-To-Manim mechanism | ManimGX adaptation |
 |---|---|
-| `src/mythos/motion/contracts.py` ties brief values to source phrases and checks the planned timing. `motion/qa.py` checks duration against the brief independently of the rendered timeline. | Carry hard requirements into the storyboard and use `--expect-duration` for a firm scene clock. Keep the existing MP4 closing-frame check separate. |
-| `src/mythos/motion/qa.py` selects checkpoints inside each beat. The visual QA prompt asks for the frames used to judge an item. | Use `--contact-times` to review decoded pictures at the decision points, with both requested time and presented-frame PTS recorded for variable-rate holds. |
-| `src/mythos/agents/motion-visual-qa.md` checks each brief item with expected and observed evidence. `src/astra/design.py` limits judgments to supplied evidence. | Record pass, fail or unverified for individual hard requirements. Sampled evidence cannot establish what happened in a gap. |
-| `src/mythos/motion/agent.py` keeps scene versions and diffs. `motion-repair.md` directs edits to named failures. The visual-improvement design proposes a content-preservation gate. | Keep the prior numbered render and compare the changed checkpoint plus one nearby passing checkpoint that the edit could affect. A short Markdown row is enough. |
-| `src/mythos/motion/pipeline.py` distinguishes unavailable QA, failed QA and a render error. | Make incomplete inspection and explicitly requested decode visible as failing stages. Continue through completed layout reports so the agent can review their findings. |
+| Frame checks inside each beat (`src/mythos/motion/qa.py`) | `render_pipeline.py --midpoints` inspects the middle of every play; `tests/test_inspection_gate.py` shows it catching a collision that play endings miss |
+| LaTeX structure checks: tokenizer, command arity, environments (`src/mythos/scene_checks.py`, `src/sol/scene_checks.py`) | `validate_scene.py` checks command arguments, `\begin`/`\end` and `$` pairs, because the Typst conversion accepts some broken TeX silently (manimgx-api.md pitfall 26) |
+| Brief values tied to source phrases; duration checked apart from the render (`motion/contracts.py`, `motion-brief-parser.md`) | Hard requirements listed in Stage A and traced to acceptance checks; `--expect-duration` checks the scene clock before encoding |
+| Per-item visual QA with expected/observed evidence (`motion-visual-qa.md`, `src/astra/design.py`) | One verdict per hard requirement: pass, fail or unverified (quality-assurance.md) |
+| Checkpoints sampled from the delivered video | `--contact-times`, with the timestamp of the picture actually shown; this also fixed held pictures being skipped by `--contact-sheet` |
+| Blank-frame check (`src/studio/film.py`) | Contact-sheet pictures with almost no tonal range are reported in the manifest |
+| Unavailable dependency vs failed scene (`src/mythos/render.py`, `motion/pipeline.py`) | `error_kind` on failed stages; incomplete inspections stop the run (inspect exits 1 for scene errors too, pitfall 27) |
+| Repair scoped to named failures, with the content preserved (`motion-repair.md`, the visual-improvement environment) | Never delete required math to fix layout; compare the same moments before and after, plus a nearby beat that passed |
+| Defect families of the visual-improvement tasks (wrong zoom, stale or stacked text, focus) | Added to the visual checklist |
+| Reading budget, caption swaps, offset cues (`src/studio/engines/manim_card.py`, scene-composer prompt, films) | scene-choreography.md, with the `AnimationGroup`/`Wait` pattern tested |
+| Domain guards (`docs/DOMAIN_SKILLS.md`) and a quarantine for unverified claims | mathematical-reasoning.md |
+
+Left out on purpose: the multi-provider orchestration, caches and job state; the declarative
+film DSL and Blender path; paper and Lean companions; RL rewards, OCR gates and machine
+patches; fixed palettes and house timings (they would override the user's direction); and
+ManimCE workarounds (subobject promotion on `remove`, Cairo pan caches, `ApplyMethod` inside
+`Succession`, manual `frame_width`), which ManimGX 0.1.1 does not need.

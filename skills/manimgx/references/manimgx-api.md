@@ -67,6 +67,8 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
   `PointLight, SpotLight, EnvironmentLight(picture)` (D); `mob.set_material(m.Material(metallic,
   roughness, reflectance))` (T). Without lights a scene keeps plain shading.
 - Images/SVG: `ImageMobject(path)`, `SVGMobject(path)` (D; paths are checked by the validator).
+- Point clouds: `PMobject(stroke_width=2).add_points(pts_Nx3, color=…)` (T: 5,000 points in a
+  `ThreeDScene`): one mobject instead of thousands of `Dot`s.
 - Booleans: `Union, Difference, Intersection, Exclusion` (D; not in the browser build).
 
 ## Animations
@@ -137,3 +139,17 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
 22. A non-raw `"\frac"` is a form feed plus `rac`: always write TeX in raw strings.
 23. `DecimalNumber` widths change with their digits: keep a readout's left edge fixed
     (`next_to(label, m.RIGHT)` in the updater, or `move_to(anchor, aligned_edge=m.LEFT)`).
+24. Inspect counts a plate as hiding lines behind text only at opacity ≥ 0.9
+    (`cli/diagnostics.py`): the text's own `add_background_rectangle(opacity=0.9)` (default 0.75
+    fails), or a separate filled shape drawn before the text that covers it plus 0.03 units.
+    Repro: `Line` + `BackgroundRectangle(text, fill_opacity=0.82, buff=0.15)` + text → exit 1;
+    0.9 → exit 0; 0.9 with `buff=0.02` → exit 1.
+25. `ThreeDScene` perspective: the eye is `focal_distance` (default 20) from the frame centre,
+    and the visible height there is `8 / zoom`. Geometry approaching the eye distorts.
+    Repro: `m.ThreeDScene().camera.focal_distance_tracker.get_value()` → 20.0.
+26. The TeX→Typst conversion accepts some broken TeX silently: `\frac{a}{}` gives an empty slot
+    and `\begin{aligned} … \end{cases}` renders as `aligned`, both with exit 0; `\frac{a}`
+    fails only at inspect (`missing argument: den`). `validate_scene.py` flags all three.
+27. `manimgx inspect` exits 1 for layout problems **and** for a scene error or a `-t` time past
+    the end (`error: the scene ends at …`). A completed report has the `Scene, N s, k plays`
+    header and a `layout:` line; `render_pipeline.py` stops when either is missing.

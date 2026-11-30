@@ -79,8 +79,8 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
 - **A. Intent** — learner, prior knowledge, the one *core claim* the viewer should leave with,
   scope in/out, duration, aspect, narration. Vague topic → develop an explanation first.
   Images/papers/sketches → read them and describe their math before designing.
-  Separate explicit requirements from defaults and carry hard requirements into the review.
-  Template: [templates/concept-analysis.md](templates/concept-analysis.md).
+  List hard requirements (exact values, wording, order, prohibitions) apart from your own
+  defaults; each becomes an acceptance check. Template: [templates/concept-analysis.md](templates/concept-analysis.md).
 - **B. Mathematics** — reverse knowledge tree from the core claim to what the audience owns;
   definitions, assumptions, equations, invariants, edge cases, misconceptions; verify with
   numbers/sympy. [references/mathematical-reasoning.md](references/mathematical-reasoning.md),
@@ -103,19 +103,20 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   [simulations & updaters](references/simulations-and-updaters.md),
   [narration & audio](references/narration-and-audio.md).
 - **G. Static validation** — `python3 "${CLAUDE_SKILL_DIR}/scripts/validate_scene.py" scene.py`
-  (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX brace
-  balance, keywords the installed version ignores, missing packages/assets, CE idioms, `ty` type
-  check). Fix all errors; read every warning.
+  (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX braces,
+  command arguments, `\begin`/`\end` and `$` pairs, keywords the installed version ignores,
+  missing packages/assets, CE idioms, `ty` type check). Fix all errors; read every warning.
 - **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
-  then `-t` at mid-animation moments that matter (transforms, camera moves, crowded beats).
-  Read the diagnostic for exit 1. Native layout checks are 2D only.
-  [references/quality-assurance.md](references/quality-assurance.md).
-- **I. Draft & iterate** — `render_pipeline.py` draft at 1280×720/30; review motion with
-  `--sequence START:END:N` strips; fix; repeat. Bounded: stop and report after 3 rounds on
-  the same defect.
+  then the middle of every play (`render_pipeline.py --midpoints`) and `-t` moments for camera
+  moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output. 3D
+  gets no layout checks. [references/quality-assurance.md](references/quality-assurance.md).
+- **I. Draft & iterate** — `render_pipeline.py --midpoints` draft at 1280×720/30; review motion
+  with `--sequence START:END:N` strips; fix the smallest cause without deleting required math,
+  then re-check that moment and its neighbours. `error_kind: "environment"` → report, don't
+  edit the scene. Bounded: stop and report after 3 rounds on the same defect.
 - **J. Final & deliver** — final render (default 1920×1080/60), playable-MP4 probe, manifest,
-  open it if asked, report paths. For a firm runtime use `--expect-duration`; use `--contact-times`
-  for specific encoded-video checkpoints. [references/rendering-and-export.md](references/rendering-and-export.md).
+  open it if asked, report paths. Firm runtime → `--expect-duration`; check named moments of
+  the encoded video with `--contact-times`. [references/rendering-and-export.md](references/rendering-and-export.md).
 
 ## 3. Commands
 
@@ -124,9 +125,10 @@ S="${CLAUDE_SKILL_DIR}/scripts"
 python3 "$S/validate_scene.py" scene.py                         # static checks + ty
 manimgx inspect scene.py MyScene                              # storyboard + timeline + 2D layout
 manimgx inspect scene.py MyScene -t 2.5,7.25,end -o moments.png
-python3 "$S/render_pipeline.py" scene.py MyScene                # validate, inspect, 720p30 draft
+python3 "$S/render_pipeline.py" scene.py MyScene --midpoints    # validate, inspect (+ play middles), 720p30 draft
 python3 "$S/render_pipeline.py" scene.py MyScene --sequence 10:13:6   # motion strip
 python3 "$S/render_pipeline.py" scene.py MyScene --final --project DIR --contact-sheet 6 --decode
+python3 "$S/render_pipeline.py" scene.py MyScene --final --skip-draft --contact-times 2,5.5,9
 python3 "$S/doctor.py" --render                                 # environment proof
 ```
 
@@ -152,15 +154,18 @@ python3 "$S/doctor.py" --render                                 # environment pr
   each member.
 - Curves drawn on a surface need a small normal offset (≈0.03) or depth testing hides them.
 - Inspection samples play/wait endings only, checks 2D only, and exits 1 for layout problems
-  (notes don't count). A collision *during* a move passes default inspection: inspect `-t`
-  moments for every important motion. There is no "intentional overlap" opt-out: redesign (fills behind text,
-  dimming) instead of crossing glyphs with strokes.
+  (notes don't count) **and** for scene errors. A collision *during* a move passes default
+  inspection: use `--midpoints` and `-t` moments for every important motion. There is no
+  "intentional overlap" opt-out: redesign (fills behind text, dimming) instead of crossing
+  glyphs with strokes.
 - **Stroke widths scale with camera zoom** (a 4 px line is ~120 px at 30× zoom): for deep zooms
   set widths from `frame.width` (pattern in `examples/derivative_of_sine.py`). A `MathTex`
   fraction bar is a stroke too, and `DecimalNumber.set_value` fails after heavy down-scaling:
   rebuild such readouts per frame with `always_redraw`.
-- At deep zoom, inspect pads text by a fixed 0.03 *world* units, so it reports crossings that
-  are not visible; plates (`add_background_rectangle`) on readouts fix both the risk and the noise.
+- Inspect treats a plate as hiding lines only at **opacity ≥ 0.9**: `add_background_rectangle(opacity=0.9)`
+  (its default 0.75 fails), or a separate `BackgroundRectangle(fill_opacity=0.9, buff≥0.04)` drawn
+  before the text (it must cover the text plus 0.03 units). At deep zoom that fixed 0.03 *world*
+  padding reports crossings that are not visible; plates fix both the risk and the noise.
 - Output is variable-frame-rate H.264: held frames are stored once with long durations
   (fewer frames than duration × fps is normal).
 

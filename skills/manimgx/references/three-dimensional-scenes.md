@@ -14,12 +14,18 @@ Tested pattern: `examples/three_dimensional_surface.py`.
 - Choreography: top-down establish (color = height) → tilt to reveal shape (phi 55–70°) →
   slow orbit → push in (zoom ≤ ~1.5 with text on screen) → pull back. Every push-in gets a
   pull-back.
+- Ground the object: keep a faint reference plane or axes, and use oblique views with real
+  parallax; a `ThreeDScene` seen from straight above reads as 2D.
+- Framing: keep the geometry in the middle ~70 % of the height for the whole orbit, clear of a
+  top formula band and a bottom caption band. Perspective comes from an eye `focal_distance`
+  (20) from the frame centre (manimgx-api.md pitfall 25); keep geometry well inside it.
+- Vector fields and lattices: arrows shorter than ~40 % of the grid spacing, so tips never meet.
 
 ## Text in 3D
 
 ```python
 def card(mob):  # dark plate: readable over any geometry
-    return m.VGroup(m.BackgroundRectangle(mob, color=BG, fill_opacity=0.82, buff=0.15, corner_radius=0.08), mob)
+    return m.VGroup(m.BackgroundRectangle(mob, color=BG, fill_opacity=0.9, buff=0.15, corner_radius=0.08), mob)
 
 formula = card(m.MathTex(r"z = \tfrac14(x^2 - y^2)")).to_corner(m.UL, buff=0.35)
 self.add_fixed_in_frame_mobjects(formula)
@@ -53,7 +59,8 @@ self.add(m.SunLight([-4, -3, 6], intensity=1.4), m.AmbientLight(intensity=0.35))
   front of the main camera direction. `Material(metallic, roughness, reflectance)`.
 - Curves on a surface: lift by ~0.03 (`height(u, v) + LIFT`) or depth testing hides them.
 - Other solids (D): `Sphere(radius, resolution)`, `Cube`, `Cylinder`, `Cone`, `Torus`, `Prism`,
-  `Line3D`, `Arrow3D`, `Dot3D` (T), polyhedra.
+  `Line3D`, `Arrow3D`, `Dot3D` (T), polyhedra. Thousands of points: one `PMobject` (T), not
+  thousands of `Dot`s.
 
 ## Quality checks specific to 3D
 

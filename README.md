@@ -60,11 +60,14 @@ with its source.
 - **Validates against the real API.** `validate_scene.py` checks every `m.Name` against the
   *installed* ManimGX (offline), type-checks with [ty](https://github.com/astral-sh/ty) (unknown
   keywords and `.animate` methods), reads the installed docstrings to flag keywords ManimGX
-  accepts but ignores, checks TeX parts for unbalanced or mis-splitting braces, and catches other
+  accepts but ignores, checks TeX parts for braces, command arguments and `\begin`/`\end` and `$`
+  pairs (broken TeX the Typst conversion would accept silently), and catches other
   Manim engines, missing packages/assets, Manim CE idioms and unseeded randomness.
 - **Looks at its own output.** Native `manimgx inspect` storyboards with numbered layout
-  problems, mid-animation moments (`-t`), motion strips, and contact sheets sampled from the
-  *encoded* MP4. Rules forbid claiming a visual review that did not happen.
+  problems, the middle of every animation (`--midpoints`) and chosen moments (`-t`), motion
+  strips, and contact sheets from the *encoded* MP4 at even or chosen times. Hard requirements
+  from the request are traced to a pass/fail/unverified verdict, and rules forbid claiming a
+  visual review that did not happen.
 - **Delivers verifiable files.** Draft (720p30) and final (1080p60 by default) renders, a
   dependency-free MP4 probe that also checks the file matches the requested size, timeline rate
   and duration, optional full-frame decode (system FFmpeg/GStreamer offline, or PyAV), and a JSON
@@ -216,9 +219,10 @@ The scripts also work on their own:
 S=skills/manimgx/scripts
 python3 $S/validate_scene.py scene.py                         # static checks + ty
 manimgx inspect scene.py MyScene                              # storyboard, timeline, layout
-python3 $S/render_pipeline.py scene.py MyScene                # validate → inspect → 720p30 draft
+python3 $S/render_pipeline.py scene.py MyScene --midpoints    # validate → inspect (+ play middles) → 720p30 draft
 python3 $S/render_pipeline.py scene.py MyScene --sequence 10:13:6   # motion strip 10–13 s
 python3 $S/render_pipeline.py scene.py MyScene --final --project out --contact-sheet 6 --decode
+python3 $S/render_pipeline.py scene.py MyScene --final --expect-duration 12 --contact-times 2,6,11.5
 ```
 
 Render an example:
@@ -248,7 +252,7 @@ python3 skills/manimgx/scripts/render_pipeline.py \
                                                          │
              ┌───────────────────────────────────────────┘
              ▼
-   G validate_scene.py ─► H manimgx inspect (+ -t moments) ─► I draft + motion strips ─► J final
+   G validate_scene.py ─► H manimgx inspect (+ midpoints)  ─► I draft + motion strips ─► J final
      ty vs installed API     agent READS the storyboards        bounded repair loop       probe/decode
                                                                                           manifest.json
 ```
@@ -297,7 +301,10 @@ same skill that I generated with Google Antigravity and OpenAI Codex: an offline
 TeX brace checks, keywords ManimGX documents as ignored, output-vs-request verification,
 offline decoding, a regression test for the inspection gate, and several verified ManimGX 0.1.1
 quirks. Each was re-implemented and tested here; the mapping is in
-[`source-provenance.md`](skills/manimgx/references/source-provenance.md).
+[`source-provenance.md`](skills/manimgx/references/source-provenance.md). A later, deeper pass
+over Math-To-Manim's motion, review and repair code (also run in Antigravity and Codex, then
+merged after review) added mid-play inspection, TeX structure checks, requirement tracing and
+the delivery checks; see [`research-synthesis.md`](skills/manimgx/references/research-synthesis.md) §6.
 
 New here: production modes; ty-based API validation; ManimGX-specific pitfalls found by
 rendering and *looking* (stroke widths grow with camera zoom; `always_redraw` + `FadeIn`;

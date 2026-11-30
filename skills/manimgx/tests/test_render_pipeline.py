@@ -224,3 +224,20 @@ def test_probe_reports_timeline(tmp_path):
     p.write_bytes(synthetic_mp4())
     info = probe_mp4(p)
     assert info["timeline_fps"] == 30 and info["ok"]
+
+
+def test_parse_inspect_timeline_and_midpoints():
+    from render_pipeline import classify_failure, midpoint_times
+
+    out = """scene.py: Demo, 4.50 s, 3 plays
+storyboard: Demo.storyboard.png
+  #0   0.00– 2.00s  scene.py:8  Create(Square)
+  #1   2.00– 3.00s  scene.py:9  wait
+  #2   3.00– 4.50s  scene.py:10  Transform(Square)
+layout: no problems in 3 samples
+"""
+    p = parse_inspect(out)
+    assert len(p["timeline"]) == 3
+    assert midpoint_times(p["timeline"]) == ["1", "3.75"]
+    assert classify_failure("error: no GPU adapter found") == "environment"
+    assert classify_failure("NameError: name 'foo' is not defined") == "scene"

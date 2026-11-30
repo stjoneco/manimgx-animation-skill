@@ -4,10 +4,16 @@ No future releases are planned; this file records what exists.
 
 ## Unreleased
 
-- Sample encoded contact sheets at the requested presentation times, including held pictures,
-  and record the sampled timestamps in the manifest.
-- Check explicit scene duration and requested decode, and stop on incomplete native inspections.
-- Trace hard brief requirements to review evidence and compare targeted repairs at matched checkpoints.
+- Second Math-To-Manim research pass (Antigravity and Codex in parallel, merged after review):
+  - `render_pipeline.py`: `--midpoints` inspects the middle of every play; `--expect-duration`
+    checks the scene clock; `--contact-times` samples chosen moments of the encoded video, and
+    contact sheets now show the picture actually on screen during holds and flag blank ones;
+    `--decode` is a real gate for drafts and finals; incomplete inspections (inspect exits 1
+    for scene errors too) stop the run; failed stages carry `error_kind`.
+  - `validate_scene.py`: TeX command arguments, `\begin`/`\end` and `$` pairs.
+  - Plates: inspect needs opacity ≥ 0.9, so the advice (and two examples) moved off 0.82/0.85.
+  - Requirement tracing from intent to review, surgical repair rules, pacing, 3D framing,
+    domain guards and pitfalls 24–27, each checked on ManimGX 0.1.1.
 - Documented Codex installation, invocation, output review, updates and uninstallation.
 - Shortened the Codex picker label, quoted script paths in `SKILL.md`, and documented
   workarounds for restricted GPU, network and filesystem access in agent sandboxes.

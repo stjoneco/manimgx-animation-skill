@@ -27,6 +27,9 @@ new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly 
 - A transform the viewer must *follow*: 1.5–3. Camera tilt/orbit segment: 2.5–4.
 - Hold after a new formula: ≈ 0.25 s per symbol group, min 0.8. After the revelation: 1.5–2.5.
 - Reading time for captions: ≈ 0.3 s per word + 0.5.
+- Budget each beat as ≤ 70 % motion and ≥ 30 % settled hold, so it can be read.
+- Running long (> 15 % over the plan)? Trim holds and orbits first; never the revelation or
+  the signature zoom.
 - Total: Quick 10–25, Standard 30–90, Cinematic 90–180 (unless the user says otherwise).
 
 ## Rate functions
@@ -34,17 +37,26 @@ new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly 
 `m.smooth` (default) for most moves; `m.linear` for time itself (simulation clocks, sweeps
 that represent uniform parameters); `m.ease_out_cubic` for approaching a limit (fast then
 settling); `m.there_and_back` for "try and return"; avoid bouncy/elastic easing in math films.
+To slow down one moment of a precomputed trajectory, drive its `ValueTracker` with a monotonic
+warp, e.g. `rate_func=lambda t: float(np.interp(t, [0, .4, .6, 1], [0, .3, .7, 1]))` (T): the
+path stays the same, only the clock changes.
 
 ## Simultaneity
 
 - Things that are *one* change move together (`self.play(a, b, c)`): grid + vectors + square
   under a matrix.
 - Things that are a sequence use `LaggedStart(..., lag_ratio=0.15–0.3)` or separate plays.
+- Cues at exact offsets inside one beat (T): `m.AnimationGroup(m.Succession(m.Wait(0.3), a),
+  m.Succession(m.Wait(0.8), b), m.Wait(2.0), lag_ratio=0)` — the trailing `Wait` fixes the
+  beat's length, so the offsets are not rescaled.
+- Labels that orbit should stay upright: move each label's centre along the path with a
+  `ValueTracker` updater instead of rotating the group.
 - Never animate two unrelated focal points at once; dim what is not the subject.
 
 ## Transitions
 
-- Keep the stage; move the panel. Fade captions with `FadeOut` + `FadeIn(shift=0.1*UP)`.
+- Keep the stage; move the panel. Swap captions in sequence, `FadeOut(old, run_time=0.25)` then
+  `FadeIn(new, shift=0.1*UP)`, so two sentences never overlap mid-fade.
 - Carry objects forward: `TransformFromCopy` from where a quantity came from to where it is
   used next (the viewer sees provenance).
 - Replace repetitive fade-in/fade-out with motion that carries meaning: shift, grow from the

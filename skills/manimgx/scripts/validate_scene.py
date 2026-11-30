@@ -4,7 +4,8 @@
 Errors (exit 1):
   - syntax errors and compile-time errors (e.g. `return` outside a function); no Scene subclass
   - `m.Name` that the installed ManimGX does not export (offline check, no network needed)
-  - unbalanced braces in a MathTex/Tex part (each part must stand on its own)
+  - unbalanced braces, missing command arguments (\\frac, \\sqrt, …), mismatched
+    \\begin/\\end environments, or unclosed `$` in Tex strings
   - imports of other Manim engines (manim, manimlib, manim_voiceover, manim_slides, …)
   - imports the manimgx environment cannot satisfy (e.g. scipy when it is not installed there)
   - non-positive run_time / wait durations given as literals
@@ -75,6 +76,15 @@ CE_METHODS = {
     "add_foreground_mobject": "use add_foreground_mobjects (plural)",
 }
 LATEX_UNSUPPORTED = [r"\usepackage", r"\def", r"\newcommand", r"\documentclass"]
+
+# Required-argument counts for common LaTeX commands (adapted from Math-To-Manim scene_checks).
+TEX_COMMAND_ARITY: dict[str, int] = {
+    "frac": 2, "dfrac": 2, "tfrac": 2, "binom": 2, "overset": 2, "underset": 2,
+    "sqrt": 1, "overline": 1, "underline": 1, "widehat": 1, "widetilde": 1,
+    "hat": 1, "tilde": 1, "bar": 1, "vec": 1, "dot": 1, "ddot": 1,
+    "mathbf": 1, "mathrm": 1, "mathit": 1, "mathsf": 1, "mathtt": 1,
+    "mathbb": 1, "mathcal": 1, "text": 1, "operatorname": 1,
+}
 
 
 def find_manimgx() -> str | None:
@@ -192,6 +202,162 @@ def tex_brace_problem(tex: str) -> str | None:
                 return "a `}` closes nothing"
         i += 1
     return f"{depth} unclosed `{{`" if depth else None
+
+
+def _tokenize_tex(tex: str) -> list[tuple[str, str]]:
+    """Minimal LaTeX tokenizer for structural checks (comments, braces, commands, math)."""
+    tokens: list[tuple[str, str]] = []
+    i, n = 0, len(tex)
+    while i < n:
+        ch = tex[i]
+        if ch == "%":
+            nl = tex.find("\n", i)
+            i = n if nl == -1 else nl + 1
+            continue
+        if ch.isspace():
+            j = i + 1
+            while j < n and tex[j].isspace():
+                j += 1
+            tokens.append(("WS", tex[i:j]))
+            i = j
+            continue
+        if ch == "\\":
+            if i + 1 < n and tex[i + 1].isalpha():
+                j = i + 1
+                while j < n and tex[j].isalpha():
+                    j += 1
+                tokens.append(("CMD", tex[i + 1 : j]))
+                i = j
+            elif i + 1 < n:
+                tokens.append(("ESC", tex[i : i + 2]))
+                i += 2
+            else:
+                tokens.append(("ESC", "\\"))
+                i += 1
+            continue
+        if ch in "{}[]":
+            tokens.append((ch, ch))
+            i += 1
+            continue
+        if ch == "$":
+            if i + 1 < n and tex[i + 1] == "$":
+                tokens.append(("$$", "$$"))
+                i += 2
+            else:
+                tokens.append(("$", "$"))
+                i += 1
+            continue
+        tokens.append(("CHAR", ch))
+        i += 1
+    return tokens
+
+
+def tex_structure_issues(tex: str, *, text_mode: bool = False) -> tuple[list[str], list[str]]:
+    """Return (errors, warnings) for LaTeX structure: braces, command arity, empty args,
+    \\begin/\\end balance, and unclosed $ in Tex mode."""
+    errs: list[str] = []
+    warns: list[str] = []
+    brace = tex_brace_problem(tex)
+    if brace:
+        errs.append(brace)
+        return errs, warns  # broken braces make arity/env parsing noisy
+
+    toks = _tokenize_tex(tex)
+    n = len(toks)
+
+    def skip_ws(idx: int) -> int:
+        while idx < n and toks[idx][0] == "WS":
+            idx += 1
+        return idx
+
+    def consume_group(idx: int) -> tuple[int, str, bool]:
+        """Consume a braced {…} group starting at idx; returns (next_idx, inner_text, is_empty)."""
+        depth = 1
+        idx += 1
+        parts: list[str] = []
+        non_ws = False
+        while idx < n and depth > 0:
+            kind, val = toks[idx]
+            if kind == "{":
+                depth += 1
+            elif kind == "}":
+                depth -= 1
+                if depth == 0:
+                    idx += 1
+                    break
+            if kind != "WS":
+                non_ws = True
+            parts.append(val)
+            idx += 1
+        return idx, "".join(parts).strip(), not non_ws
+
+    envs: list[str] = []
+    dollar_single = 0
+    dollar_double = 0
+    i = 0
+    while i < n:
+        kind, val = toks[i]
+        if kind == "$":
+            dollar_single += 1
+        elif kind == "$$":
+            dollar_double += 1
+        elif kind == "CMD":
+            if val in ("begin", "end"):
+                j = skip_ws(i + 1)
+                if j < n and toks[j][0] == "{":
+                    j, env_name, is_empty = consume_group(j)
+                    if is_empty:
+                        errs.append(f"\\{val}{{}} has an empty environment name")
+                    elif val == "begin":
+                        envs.append(env_name)
+                    else:
+                        if not envs:
+                            errs.append(f"\\end{{{env_name}}} closes no open \\begin")
+                        elif envs[-1] != env_name:
+                            errs.append(f"\\end{{{env_name}}} does not match \\begin{{{envs[-1]}}}")
+                            envs.pop()
+                        else:
+                            envs.pop()
+                    i = j
+                    continue
+                errs.append(f"\\{val} is missing its {{environment}} name")
+            elif val in TEX_COMMAND_ARITY:
+                need = TEX_COMMAND_ARITY[val]
+                j = skip_ws(i + 1)
+                # optional [...] argument (e.g. \sqrt[3]{x})
+                if j < n and toks[j][0] == "[":
+                    depth = 1
+                    j += 1
+                    while j < n and depth > 0:
+                        if toks[j][0] == "[":
+                            depth += 1
+                        elif toks[j][0] == "]":
+                            depth -= 1
+                        j += 1
+                    if depth > 0:
+                        errs.append(f"\\{val} has an unclosed `[` optional argument")
+                for arg_k in range(need):
+                    j = skip_ws(j)
+                    if j >= n or toks[j][0] in ("}", "]"):
+                        errs.append(f"\\{val} expects {need} argument(s); argument {arg_k + 1} is missing")
+                        break
+                    if toks[j][0] == "{":
+                        j, _, is_empty = consume_group(j)
+                        if is_empty:
+                            warns.append(f"\\{val} argument {arg_k + 1} is empty (`{{}}`); mitex renders a blank slot")
+                    else:
+                        # single-token argument, e.g. \tfrac14, \hat\imath, \ddot\theta
+                        j += 1
+        i += 1
+
+    for unclosed in envs:
+        errs.append(f"\\begin{{{unclosed}}} has no matching \\end{{{unclosed}}}")
+    if text_mode:
+        if dollar_single % 2:
+            errs.append("unclosed `$` math delimiter in Tex")
+        if dollar_double % 2:
+            errs.append("unclosed `$$` math delimiter in Tex")
+    return errs, warns
 
 
 def call_name(node: ast.AST) -> str | None:
@@ -340,9 +506,11 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
             if fname in ("MathTex", "Tex", "SingleStringMathTex"):
                 for arg in node.args:
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                        problem = tex_brace_problem(arg.value)
-                        if problem:
-                            errors.append(f"L{arg.lineno}: {fname} part {arg.value!r}: {problem} (each part must stand on its own)")
+                        tex_errs, tex_warns = tex_structure_issues(arg.value, text_mode=(fname == "Tex"))
+                        for problem in tex_errs:
+                            errors.append(f"L{arg.lineno}: {fname} part {arg.value!r}: {problem}")
+                        for problem in tex_warns:
+                            warnings.append(f"L{arg.lineno}: {fname} part {arg.value!r}: {problem}")
                         for part in re.findall(r"\{\{(.*?)\}\}", arg.value):
                             if "{" in part:
                                 warnings.append(

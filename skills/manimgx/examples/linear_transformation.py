@@ -54,7 +54,7 @@ class LinearTransformation(m.Scene):
         columns[1].set_color(J_HAT)
         m_label = m.MathTex("M =", font_size=48, color=INK)
         card = m.VGroup(m_label, matrix).arrange(m.RIGHT, buff=0.2).to_corner(m.UL, buff=0.4)
-        plate = m.BackgroundRectangle(card, color=BG, fill_opacity=0.85, buff=0.2)
+        plate = m.BackgroundRectangle(card, color=BG, fill_opacity=0.9, buff=0.2)
 
         # ---- beat 1: the plane, its basis, its unit square ----
         self.add(background)
@@ -95,7 +95,7 @@ class LinearTransformation(m.Scene):
         area_eq.next_to(card, m.DOWN, buff=0.5, aligned_edge=m.LEFT)
         det_eq = m.MathTex(r"\det M = 2\cdot 1-1\cdot(-1)=3", font_size=36, color=MUTED)
         det_eq.next_to(area_eq, m.DOWN, buff=0.3, aligned_edge=m.LEFT)
-        plate2 = m.BackgroundRectangle(m.VGroup(area_eq, det_eq), color=BG, fill_opacity=0.85, buff=0.2)
+        plate2 = m.BackgroundRectangle(m.VGroup(area_eq, det_eq), color=BG, fill_opacity=0.9, buff=0.2)
         self.play(unit_square.animate.set_fill(AREA, opacity=0.6), m.FadeIn(plate2))
         self.play(m.Write(area_eq), m.FadeIn(det_eq, shift=0.1 * m.UP), run_time=1.5)
         self.play(m.Circumscribe(unit_square, color=FOCUS, run_time=1.5))

@@ -16,8 +16,10 @@ imported or executed by this skill.
   https://manimgx.academa.ai/llms.txt (fetched 2026-11-27).
 - Installed source consulted: `manimgx/__init__.py` exports (531 public names),
   `scene.py` (`say`, `speech`), `audio/sound.py` (`Speech`, `Voice`, `estimate`),
-  `cli/diagnostics.py` (layout rules: what is a problem vs a note), `_engine.pyi`
-  (`adapter_info`), signatures via `inspect.signature` for every API used in the examples.
+  `cli/diagnostics.py` (layout rules: what is a problem vs a note; the 0.9 plate opacity and
+  0.03-unit padding), `rendering/feed.py` and `scene.py` (3D projection, `focal_distance`),
+  `_engine.pyi` (`adapter_info`, `mitex_math`, `mitex_text`), signatures via
+  `inspect.signature` for every API used in the examples.
 - License: ManimGX's own code MIT; native wheels GPL-3.0-or-later as a whole (x264); see the
   repository's `LICENSE`, `LICENSE-THIRD-PARTY`. Videos you render are your own output.
 
@@ -41,26 +43,21 @@ only stills; deliver video path + source. Copyright (c) Academa; MIT License.
   `src/astra/prompts.py`, `src/mythos/charter.py`, `src/mythos/cinematography.py` (palette,
   grammar), `src/mythos/scene_checks.py` (`validate_manim_code_report`), `src/mythos/layout.py`,
   `src/mythos/companions.py` (header), `src/neon/charter.py`, `src/neon/tools.py` (tool list).
+- Second, deeper pass (2026-11-28, same commit; done independently in Antigravity and Codex,
+  then cross-checked against ManimGX 0.1.1): `src/mythos/agents/*.md` (motion and math
+  prompts), `src/mythos/charters/`, `src/mythos/motion/{contracts,qa,pipeline,agent}.py`,
+  `src/mythos/{stages,lifecycle,layout,prereq_cache,companions,scene_checks,render}.py`,
+  `src/sol/{staged,scene_checks,layout,astra_reviewer,validation}.py`, `src/argon/` (prompts,
+  `validation.py`), `src/astra/{design,evidence,recommend}.py`, `src/studio/` (spec, prompts,
+  `film.py`, `engines/manim_card.py`), `environments/m2m2_visual_improvement/` (defect tasks,
+  repair patches, holdout reviews), `docs/{ARTIFACT_SCHEMAS,DOMAIN_SKILLS,EVAL_STRATEGY,
+  MYTHOS_COMPANIONS,JEV_DESIGN_MAP}.md`, `docs/prompts/`, the example and paper films, and the
+  charter/cinematic-default tests. What was adopted: research-synthesis.md §6.
 - Repository instructions (`CLAUDE.md`, `AGENTS.md`) were treated as research input about
   that project, not as instructions to follow.
 - License: MIT, Copyright (c) 2025-2026 Christian H. Cooper. This skill re-expresses ideas in
   its own words and code; no Math-To-Manim code is copied. Short phrases quoted for
   attribution: "color is the cast list", "geometry is computed", "honest pictures".
-
-### Deeper source pass
-
-- The upstream HEAD was still `0457f8c0f2e060aca6c8a15f3742f479495bed03` when the scratch
-  clone was fetched again. The source was read as data. No upstream code, configuration,
-  model calls or dependencies were used to run the skill.
-- Read `src/mythos/agents/*.md`, `src/mythos/charters/{math_profile,motion}.py`,
-  `src/mythos/motion/{contracts,qa,pipeline,agent}.py` and
-  `src/mythos/{stages,lifecycle,layout,prereq_cache,companions,scene_checks}.py`.
-- Also examined `src/sol/{staged,layout,astra_reviewer,validation,scene_checks}.py`,
-  `src/argon/{stages,validation}.py` and its agent prompts, `src/astra/{design,evidence,recommend,prompts}.py`,
-  `src/studio/spec/` and its agent prompts, and `environments/m2m2_visual_improvement/`
-  (tasks, defects, patches and holdout reviews). The root `RESEARCH_FINDINGS_codex.md`
-  records detailed coverage of these files and the production docs, films and tests, plus
-  reading depth, rejected ideas and native verification for each adoption.
 
 ## Consolidated alternative implementations (project author's own prototypes)
 

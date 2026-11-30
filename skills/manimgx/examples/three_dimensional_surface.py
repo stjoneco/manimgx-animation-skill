@@ -71,7 +71,7 @@ class SaddleSurface(m.ThreeDScene):
 
         def card(mob: m.Mobject) -> m.VGroup:
             """Text on a dark plate: readable over any part of the surface."""
-            plate = m.BackgroundRectangle(mob, color=BG, fill_opacity=0.82, buff=0.15, corner_radius=0.08)
+            plate = m.BackgroundRectangle(mob, color=BG, fill_opacity=0.9, buff=0.15, corner_radius=0.08)
             return m.VGroup(plate, mob)
 
         formula = card(m.MathTex(r"z = \tfrac14\,(x^2 - y^2)", font_size=44, color=INK)).to_corner(m.UL, buff=0.35)

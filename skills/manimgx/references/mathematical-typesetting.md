@@ -46,7 +46,8 @@ macros (an unknown command fails at inspect time with an error naming it).
 - When few parts match between two steps, unmatched glyphs can fly through each other: place
   the new line in its own vertical lane (below the old one) or fade the old line first, and
   inspect the transform's midpoint.
-- Coloring parts: index them (`eq[2].set_color(…)`) or `set_color_by_tex("x", c, substring=False)`.
+- Coloring parts: index them (`eq[2].set_color(…)`) or `set_color_by_tex("x", c, substring=False)`;
+  color whole terms, not half a fraction, radicand or index.
   Avoid `{{…}}` around anything that contains braces and `tex_to_color_map` near `\text{…}`
   (both mis-split on 0.1.1; see manimgx-api.md pitfalls 17–18).
 
@@ -63,5 +64,6 @@ macros (an unknown command fails at inspect time with an error naming it).
 - Labels: `label.next_to(target, direction, buff=0.1–0.25)`; for points on graphs use
   `axes.c2p(x, y)`.
 - Panels: `m.VGroup(...).arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.3–0.5)`.
-- Over busy backgrounds: `m.BackgroundRectangle(mob, color=BG, fill_opacity=0.82, buff=0.15)`
-  as a separate mobject behind it (inspection treats it as a backdrop).
+- Over busy backgrounds: `m.BackgroundRectangle(mob, color=BG, fill_opacity=0.9, buff=0.15)`
+  as a separate mobject behind it. Inspection treats it as a backdrop only at opacity ≥ 0.9 and
+  when it covers the text plus 0.03 units (manimgx-api.md pitfall 24).
