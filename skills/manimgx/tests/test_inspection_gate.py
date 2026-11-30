@@ -44,3 +44,7 @@ def test_pipeline_midpoints_catches_midway_collision(tmp_path):
     mids = man["stages"]["inspect:midpoints"]
     assert "1" in mids["times"]
     assert any("overlap" in prob for prob in mids["layout_problems"])
+    # found problems are not reported as a clean pass
+    assert mids["status"] == "warn" and man["stages"]["inspect"]["status"] == "ok"
+    assert man["problems_total"] == 1
+    assert "[warn] inspect:midpoints" in r.stdout and "warn is not a pass" in r.stdout

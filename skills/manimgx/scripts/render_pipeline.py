@@ -16,8 +16,9 @@ With --project DIR the layout is DIR/previews (storyboards, draft) and DIR/outpu
 and the manifest goes to DIR/manifest.json; otherwise files go beside the scene.
 
 Exit status: 0 success; 1 a stage failed (validation error, render error, unplayable MP4);
-2 bad arguments. Layout problems from inspect are reported, not fatal: an agent must look
-at the storyboard and decide (see references/quality-assurance.md).
+2 bad arguments. Layout problems are reported, not fatal: the stage is marked [warn] (not
+[ok ]), the manifest counts them in problems_total, and an agent must look at the storyboard
+and decide (see references/quality-assurance.md).
 """
 
 from __future__ import annotations
@@ -630,8 +631,10 @@ def main(argv: list[str] | None = None) -> int:
 
     def stage(name: str, ok: bool, **data: Any) -> None:
         nonlocal failed
-        manifest["stages"][name] = {"ok": ok, **data}
-        mark = "ok " if ok else "FAIL"
+        # ok: completed and clean · warn: completed, but layout problems need a look · FAIL: did not complete
+        status = "failed" if not ok else ("warn" if data.get("layout_problems") else "ok")
+        manifest["stages"][name] = {"ok": ok, "status": status, **data}
+        mark = {"failed": "FAIL", "warn": "warn", "ok": "ok "}[status]
         print(f"[{mark}] {name}" + (f" — {data.get('summary')}" if data.get("summary") else ""))
         failed = failed or not ok
 
@@ -798,6 +801,9 @@ def previous_manifest(requested: Path) -> dict[str, Any] | None:
 def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, base: Path) -> int:
     ok = all(s["ok"] for s in manifest["stages"].values())
     manifest["status"] = "succeeded" if ok else "failed"
+    flagged = {name: len(s.get("layout_problems") or []) for name, s in manifest["stages"].items()}
+    flagged = {name: n for name, n in flagged.items() if n}
+    manifest["problems_total"] = sum(flagged.values())
     note = "Layout diagnostics are sampled and 2D-only; storyboards must be looked at."
     if note not in manifest["known_limitations"]:
         manifest["known_limitations"].append(note)
@@ -824,6 +830,9 @@ def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, b
             # Another run reserved this filename after our availability check.
             continue
     print(f"manifest: {path}")
+    if flagged:
+        print(f"[warn] {manifest['problems_total']} layout problem(s) in {', '.join(flagged)}: "
+              "look at them before delivery (warn is not a pass)")
     for kind in ("final", "draft"):
         if kind in manifest["outputs"]:
             o = manifest["outputs"][kind]

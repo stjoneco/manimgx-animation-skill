@@ -164,7 +164,10 @@ def test_render_layout_evidence_stays_separate_from_inspection(tmp_path, monkeyp
     assert render["storyboards"] == ["portrait.storyboard.png"]
     assert render["layout_summary"] == "1 problem"
     assert "past the right edge" in render["layout_problems"][0]
-    assert "past the right edge" in capsys.readouterr().out
+    assert render["status"] == "warn" and manifest["stages"]["inspect"]["status"] == "ok"
+    assert manifest["problems_total"] == 1
+    out = capsys.readouterr().out
+    assert "past the right edge" in out and f"[warn] {kind}" in out
 
 
 @pytest.mark.parametrize("targeted", [False, True])
