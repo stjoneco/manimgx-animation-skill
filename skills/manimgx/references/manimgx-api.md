@@ -174,10 +174,9 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
     (`validate_scene.py` warns on long bracketless lines with a discrete animation).
 31. `Text("Hello World")` strips spaces from its submobjects (`len == 10`, not `11`). Style
     substrings with `t2c={…}` or `Typst("#box[…] <tag>").select("tag")`, not character slices.
-32. `add_foreground_mobjects()` only raises draw order; it does **not** lock a HUD to a moving
-    2D camera (`add_fixed_in_frame_mobjects` exists only on `ThreeDScene`). For moving 2D
-    cameras, reposition HUD elements from `self.camera.frame` in an updater, or transform the
-    geometry instead of moving the camera.
+32. `add_foreground_mobjects()` only sets draw order; it does not pin labels to a moving 2D
+    camera (`add_fixed_in_frame_mobjects` is `ThreeDScene`-only): re-place them from
+    `self.camera.frame` in an updater.
 33. `Text`, `MathTex` and `MathTypst` default to `#FFFFFF` even when `config.background_color`
     is light. On light themes, pass a dark base `color` explicitly before selective highlighting
     so operators and exponents stay visible. Nothing in inspect checks contrast.
@@ -185,8 +184,6 @@ ManimGX but not exercised here (verify before relying on it). Anything not liste
     broadcast error at run time (ty accepts them). Write `(x, y, 0)`. `m.Vector((1, 2))` is
     fine. `validate_scene.py` warns.
 35. `Transform` interpolates points, so a rigid shape moved between two states changes size on
-    the way (a length-2 rod rotated a quarter turn measures 1.41 halfway). Updaters on the
-    mobject being transformed are paused, so an invariant check placed on it never runs. Move
-    rigid things with `Rotate`/`shift`, or rebuild them from one tracker, and assert the
-    invariant in an `always_redraw` builder: `manimgx inspect` runs scene code at every frame,
-    so the assert is checked throughout the move (geometry-and-graphs.md).
+    the way (a length-2 rod turned 90° is 1.41 halfway). Updaters of the transformed mobject
+    pause meanwhile. Use `Rotate`/`shift` or one tracker and assert the invariant in an
+    `always_redraw` builder (geometry-and-graphs.md).

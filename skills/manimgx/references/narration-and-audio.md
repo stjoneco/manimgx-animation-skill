@@ -54,10 +54,9 @@ Then the user records each line and drops the files over the cached ones in `voi
 **2. User recordings directly**: `voice=lambda text: m.Speech("assets/line3.wav", text=text)`
 — word times are estimated from the audio's voiced span.
 
-**3. Local keyless TTS you already have**: wrap any local synthesizer (e.g. Kokoro-82M or
-Piper if installed in the manimgx env) in a function returning
-`m.Speech(samples_or_path, text=text, rate=24_000)` (provide `words=` if it emits timestamps;
-otherwise ManimGX estimates them from the voiced span).
+**3. Local TTS you already have** (e.g. Kokoro or Piper, installed in the manimgx environment):
+wrap it in a function returning `m.Speech(samples_or_path, text=text, rate=<its sample rate>)`
+(pass `words=` if it gives timings; otherwise ManimGX estimates them).
 
 ## Writing and pacing narration
 
@@ -74,7 +73,6 @@ otherwise ManimGX estimates them from the voiced span).
 - Leave silence after a revelation; let a transformation finish before the next sentence.
 - ≈ 150 words/min for explanation; one sentence per beat; re-check total duration.
 - Keep the voice and on-screen notation consistent ("x squared" ↔ `x^2`).
-- For a single caption lane, run `render_pipeline.py --check-subtitles`. ManimGX 0.1.1
-  writes overlapping and overlong cues as authored. For intentional overlap, review the
-  SRT in the target player. Listen across cue changes to verify that speech, pictures and
-  captions agree. A timing check cannot verify wording, sync with speech or audibility.
+- `render_pipeline.py --check-subtitles` fails overlapping or overlong cues (ManimGX 0.1.1
+  writes them as authored). It checks timing only: wording, sync with speech and audibility
+  still need a listen.
