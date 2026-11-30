@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "branch": "test-antigravity",
+  "baseline_sha": "78460de297a3fc2ca1713cc5dc0fe62752de7d78",
+  "implementation_commits": [
+    {
+      "sha": "4af4c79612d939b5174c529b51b9a22a6b05e70b",
+      "short_sha": "4af4c79",
+      "summary": "feat(scripts): catch ManimGX typesetting/say/DecimalNumber traps and harden pipeline"
+    },
+    {
+      "sha": "01149557af94197fd64fcda703a280b72a642e2d",
+      "short_sha": "0114955",
+      "summary": "docs(skill): integrate verified ManimGX 0.1.1 gotchas, pacing, pedagogy, and layout craft"
+    }
+  ],
+  "verified_engine": {
+    "name": "manimgx",
+    "version": "0.1.1",
+    "python": "3.14.8",
+    "numpy": "2.5.5",
+    "platform": "linux-x86_64-vulkan"
+  },
+  "external_repositories_researched": [
+    {
+      "repo": "adithya-s-k/manim_skill",
+      "sha": "cef045011722d285692e3381d12d4d637da56e18",
+      "licenses": ["MIT", "CC-BY-NC-SA-4.0 (skills/manimgl-best-practices)"],
+      "code_copied": false
+    },
+    {
+      "repo": "marcelo-earth/generative-manim",
+      "sha": "f681cc78a6b1cad8443b6af4b3a1adbfed9d3e0e",
+      "licenses": ["Apache-2.0", "MIT (animo/)"],
+      "code_copied": false
+    },
+    {
+      "repo": "Wing900/ManimCat",
+      "sha": "378e4dc31bdac4c8799ecc236db644ff7c3ebc25",
+      "licenses": ["AGPL-3.0-or-later"],
+      "code_copied": false
+    },
+    {
+      "repo": "Yusuke710/manim-skill",
+      "sha": "a0048d9e265499038f34a9aa58ff16d306b5034c",
+      "licenses": ["MIT"],
+      "code_copied": false
+    },
+    {
+      "repo": "NousResearch/hermes-agent",
+      "path": "skills/creative/manim-video",
+      "sha": "c1cd914b4d77fa6ba2c0e59c8dcb791115d9ce05",
+      "licenses": ["MIT"],
+      "code_copied": false
+    }
+  ],
+  "findings_summary": {
+    "id_prefix": "AG",
+    "total": 28,
+    "dispositions": {
+      "Adopt": 2,
+      "Adapt": 8,
+      "Synthesize": 6,
+      "Already covered": 4,
+      "Reject": 6,
+      "Investigate further": 2
+    }
+  },
+  "context_budget": {
+    "skill_md_lines_baseline": 195,
+    "skill_md_lines_revised": 204,
+    "skill_md_bytes_baseline": 14420,
+    "skill_md_bytes_revised": 15187,
+    "reference_file_count_baseline": 17,
+    "reference_file_count_revised": 17,
+    "total_lines_baseline": 3230,
+    "total_lines_revised": 3575
+  },
+  "validation": {
+    "pytest_baseline": "69 passed",
+    "pytest_revised": "75 passed",
+    "doctor_render": "13/13 ok (Smoke2D + Smoke3D)",
+    "live_agent_e2e": [
+      "Antigravity Quick mode narrated derivation (OddSquares, 12.09s, 720p30, decoded OK)",
+      "Antigravity Revision mode timestamped repair (BrokenLesson at 0:01.5, 720p30, decoded OK)"
+    ]
+  },
+  "handoff_files": [
+    "00-handoff.md",
+    "01-baseline-assessment.md",
+    "02-external-repository-research.md",
+    "03-findings-and-decisions.md",
+    "04-implementation-map.md",
+    "05-validation-and-evidence.md",
+    "06-risks-and-open-questions.md",
+    "07-auditor-guide.md",
+    "manifest.json",
+    "evidence/trap_scene.py",
+    "evidence/clean_scene.py",
+    "evidence/gl_conversion_trap.py"
+  ]
+}
