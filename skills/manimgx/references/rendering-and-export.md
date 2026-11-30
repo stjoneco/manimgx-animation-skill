@@ -48,6 +48,10 @@ prints paths:
 - `--decode` must decode every frame of the final (or the draft if there is no final), with a
   system FFmpeg or GStreamer if present (offline), otherwise PyAV via uv (network on first
   use); no decoder, or a failed decode, fails the run.
+- `--check-subtitles` requires a fresh ManimGX SRT for the final (or draft), with a
+  nonempty, non-overlapping caption lane within the MP4 duration. Timing or file errors
+  fail the run. The manifest records the sidecar path and checksum. See
+  [narration and audio](narration-and-audio.md) for playback review.
 - `--contact-sheet 6` tiles evenly spaced pictures from the *encoded* video (what viewers get);
   `--contact-times 0.5,2,3.75` tiles chosen moments instead. Each panel shows the requested
   time and the timestamp of the picture actually on screen (a hold reuses one picture), and a

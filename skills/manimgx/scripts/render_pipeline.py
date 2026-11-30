@@ -205,6 +205,54 @@ def even_resolution(text: str) -> str | None:
     return None
 
 
+_SRT_STAMP = r"(\d{2,}):([0-5]\d):([0-5]\d),(\d{3})"
+_SRT_RANGE = re.compile(rf"{_SRT_STAMP}\s+-->\s+{_SRT_STAMP}")
+
+
+def check_subtitles(path: Path | None, duration_s: float) -> dict[str, Any]:
+    """Check the non-overlapping caption lane emitted for this MP4 by ManimGX."""
+    problems: list[str] = []
+    report = {"ok": False, "cue_count": 0, "video_duration_s": duration_s, "problems": problems}
+    if path is None:
+        problems.append("render did not write a subtitle file")
+        return report
+    try:
+        text = path.read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeError):
+        problems.append("could not read the generated subtitle file as UTF-8")
+        return report
+    if not text:
+        problems.append("subtitle file has no cues")
+        return report
+
+    def milliseconds(parts: tuple[str, ...]) -> int:
+        hours, minutes, seconds, ms = map(int, parts)
+        return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
+
+    prior_end, prior_cue = 0, 0
+    latest_ms = round(duration_s * 1000)
+    for number, block in enumerate(re.split(r"\n[^\S\n]*\n", text), 1):
+        lines = block.splitlines()
+        match = _SRT_RANGE.fullmatch(lines[1].strip()) if len(lines) >= 3 else None
+        if match is None or lines[0].strip() != str(number) or not any(line.strip() for line in lines[2:]):
+            problems.append(f"cue {number}: invalid index, time range or caption text")
+            continue
+        start = milliseconds(match.groups()[:4])
+        end = milliseconds(match.groups()[4:])
+        report["cue_count"] += 1
+        if start >= end:
+            problems.append(f"cue {number}: end must follow start")
+            continue
+        if start < prior_end:
+            problems.append(f"cue {number}: starts {prior_end - start} ms before cue {prior_cue} ends")
+        if end > latest_ms:
+            problems.append(f"cue {number}: ends {end - latest_ms} ms after the video")
+        if end > prior_end:
+            prior_end, prior_cue = end, number
+    report["ok"] = not problems
+    return report
+
+
 def decode_check(path: Path) -> dict[str, Any]:
     """Decode every video frame: with a system FFmpeg or GStreamer if present (works offline),
     otherwise with PyAV in a throwaway uv environment (needs network the first time)."""
@@ -440,6 +488,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--expect-duration", type=float, metavar="SECONDS",
                     help="require the inspected scene clock to match within 0.01 s")
     ap.add_argument("--decode", action="store_true", help="require a full decode of the final (or draft) video")
+    ap.add_argument("--check-subtitles", action="store_true",
+                    help="require a generated SRT with non-overlapping cues within the final (or draft) video")
     contact = ap.add_mutually_exclusive_group()
     contact.add_argument("--contact-sheet", type=int, metavar="N", help="tile N evenly spaced frames from the encoded video")
     contact.add_argument("--contact-times", metavar="SECONDS", help="tile encoded frames at comma-separated times")
@@ -459,8 +509,8 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("--contact-times needs finite nonnegative seconds")
     if args.contact_sheet is not None and args.contact_sheet < 1:
         ap.error("--contact-sheet needs a positive frame count")
-    if args.skip_draft and not args.final and (args.decode or args.contact_sheet or contact_times):
-        ap.error("decode and contact sheets require a draft or final render")
+    if args.skip_draft and not args.final and (args.decode or args.check_subtitles or args.contact_sheet or contact_times):
+        ap.error("decode, subtitle checks and contact sheets require a draft or final render")
     if args.expect_duration is not None and (not math.isfinite(args.expect_duration) or args.expect_duration < 0):
         ap.error("--expect-duration needs finite nonnegative seconds")
 
@@ -505,15 +555,31 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{mark}] {name}" + (f" — {data.get('summary')}" if data.get("summary") else ""))
         failed = failed or not ok
 
-    def stage_render(name: str, result: dict[str, Any], probe: dict[str, Any]) -> None:
+    def stage_render(name: str, result: dict[str, Any], path: Path, resolution: str, fps: int) -> None:
         stdout, stderr = result["stdout"], result["stderr"]
         ok = result["returncode"] == 0
+        probe = probe_mp4(path) if ok else {"ok": False, "problems": ["render failed"]}
+        if ok and (miss := expectation_problems(probe, resolution, fps, manifest.get("duration_s"))):
+            probe["problems"] += miss
+            probe["ok"] = False
         report = parse_inspect(stdout)
         failure = {} if ok else {"error_kind": classify_failure(stderr, stdout)}
         stage(name, ok and probe["ok"], summary=stdout.strip().splitlines()[0] if stdout.strip() else stderr[-500:],
               command=result["command"], render_seconds=result["seconds"], probe=probe, **report, **failure)
         for problem in report["layout_problems"]:
             print(f"    {name}: {problem}")
+        if not ok:
+            print(stderr[-3000:])
+            return
+        if not path.is_file():
+            return
+        output = {"path": str(path), "sha256": sha256(path), "resolution": resolution, "fps": fps, "probe": probe}
+        # In overwrite mode a previous captioned run can leave an SRT beside a silent export.
+        srt = path.with_suffix(".srt")
+        if f"subtitles: {srt}" in stdout.splitlines() and srt.is_file():
+            output["subtitles"] = {"path": str(srt), "sha256": sha256(srt)}
+        manifest["outputs"][name] = output
+        manifest["reproduce"].append(" ".join(result["command"]))
 
     # 1. static validation
     if not args.no_validate:
@@ -584,16 +650,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skip_draft:
         draft = free_path(previews / f"{label}.draft.mp4", args.overwrite)
         r = run([cli, "render", *target, "-r", args.draft_res, "--fps", str(args.draft_fps), "-o", str(draft)], base)
-        probe = probe_mp4(draft) if r["returncode"] == 0 else {"ok": False, "problems": ["render failed"]}
-        if r["returncode"] == 0 and (miss := expectation_problems(probe, args.draft_res, args.draft_fps, manifest.get("duration_s"))):
-            probe["problems"] += miss
-            probe["ok"] = False
-        stage_render("draft", r, probe)
-        if r["returncode"] == 0:
-            manifest["outputs"]["draft"] = {"path": str(draft), "sha256": sha256(draft), "resolution": args.draft_res, "fps": args.draft_fps, "probe": probe}
-            manifest["reproduce"].append(" ".join(r["command"]))
-        else:
-            print(r["stderr"][-3000:])
+        stage_render("draft", r, draft, args.draft_res, args.draft_fps)
 
     # 4. final render
     if args.final and not failed:
@@ -604,23 +661,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.preset:
             cmd += ["--preset", args.preset]
         r = run(cmd, base)
-        probe = probe_mp4(final) if r["returncode"] == 0 else {"ok": False, "problems": ["render failed"]}
-        if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
-            probe["problems"] += miss
-            probe["ok"] = False
-        stage_render("final", r, probe)
-        if r["returncode"] == 0:
-            manifest["outputs"]["final"] = {"path": str(final), "sha256": sha256(final), "resolution": args.final_res, "fps": args.final_fps, "probe": probe}
-            srt = final.with_suffix(".srt")
-            if srt.exists():
-                manifest["outputs"]["subtitles"] = str(srt)
-            manifest["reproduce"].append(" ".join(cmd))
-        else:
-            print(r["stderr"][-3000:])
+        stage_render("final", r, final, args.final_res, args.final_fps)
 
     # 5. checks requested on the encoded deliverable (the final if there is one)
     video = manifest["outputs"].get("final", manifest["outputs"].get("draft"))
+    sidecar = video.get("subtitles") if video else None
+    if sidecar:
+        manifest["outputs"]["subtitles"] = sidecar["path"]
     if video and not failed:
+        if args.check_subtitles:
+            checked = check_subtitles(Path(sidecar["path"]) if sidecar else None, video["probe"]["duration_s"])
+            summary = "; ".join(checked["problems"]) or f"{checked['cue_count']} cues within the video"
+            stage("subtitles", checked.pop("ok"), summary=summary, **checked)
         if args.decode:
             decoded = decode_check(Path(video["path"]))
             video["probe"]["decode"] = decoded
