@@ -56,8 +56,12 @@ Then the user records each line and drops the files over the cached ones in `voi
 ## Writing narration
 
 - Narration explains *why*; the screen shows *what*. Don't read equations aloud verbatim;
-  don't caption what is said.
+  let the subtitle track carry the speech so on-frame labels can stay concise.
 - Put brackets on the words where the viewer's eye should move ("now [this term] doubles").
 - Leave silence after a revelation; let a transformation finish before the next sentence.
 - ≈ 150 words/min for explanation; one sentence per beat; re-check total duration.
 - Keep the voice and on-screen notation consistent ("x squared" ↔ `x^2`).
+- For a single caption lane, run `render_pipeline.py --check-subtitles`. ManimGX 0.1.1
+  writes overlapping and overlong cues as authored. For intentional overlap, review the
+  SRT in the target player. Listen across cue changes to verify that speech, pictures and
+  captions agree. A timing check cannot verify wording, sync with speech or audibility.

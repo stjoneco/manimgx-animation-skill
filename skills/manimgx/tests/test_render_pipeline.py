@@ -176,9 +176,56 @@ def test_duration_and_decode_are_delivery_gates(tmp_path, monkeypatch, expected,
         assert not report["outputs"]
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("1\n00:00:00,000 --> 00:00:01,050\nCafé\n\n", []),
+    ("1\n00:00:00,300 --> 00:00:00,300\nZero\n\n", ["end must follow start"]),
+    ("1\n00:01:60,000 --> 00:01:01,000\nInvalid\n\n", ["invalid index"]),
+    ("1\n-1:59:59,800 --> 00:00:00,500\nNegative\n\n", ["invalid index"]),
+    ("1\n00:00:00,000 --> 00:00:00,800\nA\n\n"
+     "2\n00:00:00,500 --> 00:00:01,500\nB\n\n", ["300 ms before", "450 ms after"]),
+    ("", ["no cues"]),
+])
+def test_check_subtitles_matches_emitted_lane(tmp_path, text, expected):
+    path = tmp_path / "video.srt"
+    path.write_text(text, encoding="utf-8-sig", newline="\r\n")
+    report = pipeline.check_subtitles(path, 1.05)
+    assert report["ok"] is (not expected)
+    assert len(report["problems"]) == len(expected)
+    assert all(want in got for want, got in zip(expected, report["problems"]))
+
+
+@pytest.mark.parametrize("fresh", [False, True])
+def test_requested_subtitle_check_uses_fresh_draft_sidecar(tmp_path, monkeypatch, fresh):
+    scene = tmp_path / "scene.py"
+    scene.touch()
+    destination = tmp_path / "scene.draft.srt"
+    destination.write_text("1\n00:00:00,000 --> 00:00:02,500\nCaption\n\n", encoding="utf-8")
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+
+    def run(cmd, _):
+        if cmd[1] == "inspect":
+            stdout = "scene.py: Demo, 2.50 s, 1 play\nlayout: no problems in 1 sample\n"
+        else:
+            path = Path(cmd[cmd.index("-o") + 1])
+            path.write_bytes(synthetic_mp4())
+            assert path.with_suffix(".srt") == destination
+            stdout = f"rendered\nsubtitles: {destination}\n" if fresh else "rendered\n"
+        return {"returncode": 0, "stdout": stdout, "stderr": "", "command": cmd, "seconds": 0}
+
+    monkeypatch.setattr(pipeline, "run", run)
+    assert pipeline.main([str(scene), "--no-validate", "--overwrite", "--draft-res", "64x32",
+                          "--check-subtitles"]) == (0 if fresh else 1)
+    manifest = json.loads((tmp_path / "scene.manifest.json").read_text(encoding="utf-8"))
+    assert manifest["stages"]["subtitles"]["ok"] is fresh
+    assert ("subtitles" in manifest["outputs"]["draft"]) is fresh
+    if fresh:
+        assert manifest["outputs"]["draft"]["subtitles"]["sha256"] == pipeline.sha256(destination)
+
+
 @pytest.mark.parametrize("args", [
     ["--expect-duration", "nan"], ["--contact-times", "1,-2"], ["--contact-times", "1,"],
-    ["--contact-sheet", "0"], ["--skip-draft", "--decode"],
+    ["--contact-sheet", "0"], ["--skip-draft", "--decode"], ["--skip-draft", "--check-subtitles"],
 ])
 def test_pipeline_rejects_invalid_review_options(args):
     with pytest.raises(SystemExit) as error:
