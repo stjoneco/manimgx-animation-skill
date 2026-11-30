@@ -9,6 +9,7 @@ Errors (exit 1):
   - imports of other Manim engines (manim, manimlib, manim_voiceover, manim_slides, …)
   - imports the manimgx environment cannot satisfy (e.g. scipy when it is not installed there)
   - non-positive run_time / wait durations given as literals
+  - mismatched or nested `[...]` spans in `self.say(...)` scripts
   - asset files (images, SVGs, sounds) named by literal paths that do not exist
   - type errors reported by `ty` against the installed ManimGX (unknown names, keywords,
     `.animate` methods, wrong argument types) — the strongest API check available
@@ -16,10 +17,16 @@ Warnings:
   - keywords the installed ManimGX documents as "accepted … ignored" (read from its docstrings,
     so the list follows the installed version), e.g. Surface(surface_piece_config=…)
   - `{{…}}` parts that contain braces: ManimGX 0.1.1 splits them wrongly
-  - Manim CE idioms with a different ManimGX spelling (ShowCreation, MovingCameraScene,
-    get_width(), self.voiceover, next_slide, TexTemplate, \\usepackage, …)
+  - `MathTypst("$…$")` wrapped in `$` (exits math mode and renders literal text)
+  - `DecimalNumber`/`Integer` animated with `.animate.set_value(…)` (morphs glyphs instead of counting)
+  - bracketless `self.say(…)` stretching a discrete reveal/emphasis animation across a long line
+  - Manim CE / ManimGL idioms with a different ManimGX spelling (ShowCreation, MovingCameraScene,
+    get_width(), set_width(), fix_in_frame(), self.voiceover, next_slide, TexTemplate, \\usepackage, …)
   - MathTex/Tex with a non-raw string containing a backslash
-  - unseeded randomness (non-deterministic films), network/process modules in a scene
+  - unseeded randomness (np.random or Python's random: non-deterministic films),
+    network/process modules in a scene
+  - points written with two numbers (`m.Dot((1, 2))`): ManimGX points are 3D
+  (a missing `m.X` error suggests the nearest installed names)
   - `import manimgx` used without the `m` alias convention
 
 Usage: validate_scene.py scene.py [--json] [--no-types] [--python PATH]
@@ -29,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import json
 import os
 import re
@@ -74,7 +82,15 @@ CE_METHODS = {
     "rotate_about_origin": "rotate_about_origin(a) is rotate(a, about_point=m.ORIGIN)",
     "get_edge_center": "get_edge_center(m.UP) is get_top() (and friends)",
     "add_foreground_mobject": "use add_foreground_mobjects (plural)",
+    "set_width": "set_width does not exist in ManimGX: assign `.width = …` or call `.scale_to_fit_width(…)`",
+    "set_height": "set_height does not exist in ManimGX: assign `.height = …` or call `.scale_to_fit_height(…)`",
+    "fix_in_frame": "fix_in_frame is ManimGL: use self.add_fixed_in_frame_mobjects(mob) in ThreeDScene",
+    "set_backstroke": "set_backstroke is ManimGL: place a BackgroundRectangle(mob, color=BG, fill_opacity=0.9) behind text",
+    "reorient": "reorient is ManimGL: use self.set_camera_orientation(phi=…, theta=…) or self.move_camera(…)",
 }
+# Calls whose literal point arguments must have three coordinates on 0.1.1 (Vector accepts 2D directions).
+POINT_CALLS = {"Dot", "Line", "Arrow", "DashedLine", "Polygon", "Dot3D", "move_to"}
+DISCRETE_SAY_ANIMS = {"FadeIn", "FadeOut", "Indicate", "Circumscribe", "Flash", "ShowPassingFlash", "Wiggle"}
 LATEX_UNSUPPORTED = [r"\usepackage", r"\def", r"\newcommand", r"\documentclass"]
 
 # Required-argument counts for common LaTeX commands (adapted from Math-To-Manim scene_checks).
@@ -360,6 +376,63 @@ def tex_structure_issues(tex: str, *, text_mode: bool = False) -> tuple[list[str
     return errs, warns
 
 
+def say_issues(script: str, anim_args: list[ast.expr]) -> tuple[list[str], list[str]]:
+    """Static checks for Scene.say(script, *animations) matching ManimGX 0.1.1's span parser."""
+    errs: list[str] = []
+    warns: list[str] = []
+    depth = 0
+    bad_brackets = False
+    for ch in script:
+        if ch == "[":
+            depth += 1
+            if depth > 1:
+                bad_brackets = True
+        elif ch == "]":
+            depth -= 1
+            if depth < 0:
+                bad_brackets = True
+    if bad_brackets or depth != 0:
+        errs.append("self.say() has nested or unbalanced `[` / `]` brackets")
+        return errs, warns
+    if any(isinstance(a, ast.Starred) for a in anim_args):
+        return errs, warns
+    spans = re.findall(r"\[([^\[\]]*)\]", script)
+    if spans and len(spans) != len(anim_args):
+        errs.append(f"self.say() has {len(spans)} bracketed span(s) for {len(anim_args)} animation(s)")
+    elif not spans and len(script.split()) >= 4:
+        for arg in anim_args:
+            if isinstance(arg, ast.Call):
+                aname = call_name(arg.func)
+                if aname in DISCRETE_SAY_ANIMS:
+                    warns.append(
+                        f"self.say() without brackets stretches `{aname}` across the entire sentence; "
+                        f"put `[]` at the trigger word so `{aname}` keeps its own run_time"
+                    )
+    return errs, warns
+
+
+def _target_key(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "self":
+        return f"self.{node.attr}"
+    return None
+
+
+def _constructed_type(node: ast.AST | None) -> str | None:
+    """Walk chained method calls like `m.DecimalNumber(0).shift(m.UP)` back to `DecimalNumber`."""
+    cur = node
+    while isinstance(cur, ast.Call):
+        name = call_name(cur.func)
+        if name in ("DecimalNumber", "Integer"):
+            return name
+        if isinstance(cur.func, ast.Attribute):
+            cur = cur.func.value
+        else:
+            break
+    return None
+
+
 def call_name(node: ast.AST) -> str | None:
     if isinstance(node, ast.Name):
         return node.id
@@ -476,6 +549,8 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
         if (exports is not None and isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
                 and node.value.id in aliases and node.attr not in exports):
             hint = CE_IDIOMS.get(node.attr, "")
+            if not hint and (close := difflib.get_close_matches(node.attr, sorted(exports), n=3, cutoff=0.6)):
+                hint = "did you mean " + ", ".join(f"`{node.value.id}.{c}`" for c in close) + "?"
             errors.append(f"L{node.lineno}: installed ManimGX has no `{node.value.id}.{node.attr}`" + (f" ({hint})" if hint else ""))
             unknown.add(node.attr)
         if (exports is not None and isinstance(node, ast.ImportFrom) and node.module == "manimgx"):
@@ -488,6 +563,17 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
             warnings.append(f"L{node.lineno}: animate `self.camera.frame` (2D) or use move_camera (3D), not `self.camera`")
 
     seeded = bool(re.search(r"(np\.random\.seed|default_rng\(\s*\d|random\.seed\()", source))
+    random_modules = {a.asname or a.name for n in ast.walk(tree) if isinstance(n, ast.Import)
+                      for a in n.names if a.name == "random"}
+    decimal_vars: set[str] = set()
+    for node in ast.walk(tree):
+        rhs = node.value if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
+        if _constructed_type(rhs) in ("DecimalNumber", "Integer"):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for tgt in targets:
+                if (key := _target_key(tgt)):
+                    decimal_vars.add(key)
+
     for node in ast.walk(tree):
         # CE idioms
         if isinstance(node, (ast.Name, ast.Attribute)):
@@ -498,11 +584,37 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
             fname = call_name(node.func)
             if isinstance(node.func, ast.Attribute) and fname in CE_METHODS:
                 warnings.append(f"L{node.lineno}: {CE_METHODS[fname]}")
-            # MathTex / Tex strings
+            # DecimalNumber / Integer animated via .animate.set_value(...) morphs glyphs instead of counting
+            if (fname == "set_value" and isinstance(node.func, ast.Attribute)
+                    and isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "animate"):
+                key = _target_key(node.func.value.value)
+                if key and key in decimal_vars:
+                    warnings.append(
+                        f"L{node.lineno}: `{key}.animate.set_value(...)` morphs glyph shapes instead of counting; "
+                        f"use `m.ChangeDecimalToValue({key}, target)` or a `ValueTracker` + updater"
+                    )
+            # MathTex / Tex / MathTypst strings
             # keywords the installed version documents as ignored
             for kw in node.keywords:
                 if kw.arg and fname and kw.arg in ignored.get(fname, ()):
                     warnings.append(f"L{node.lineno}: `{fname}({kw.arg}=…)` is accepted but ignored by the installed ManimGX")
+            if fname == "MathTypst" and node.args:
+                a0 = node.args[0]
+                if isinstance(a0, ast.Constant) and isinstance(a0.value, str):
+                    stripped = a0.value.strip()
+                    if len(stripped) >= 2 and stripped.startswith("$") and stripped.endswith("$"):
+                        warnings.append(
+                            f"L{a0.lineno}: MathTypst wraps `$...$` automatically; outer `$` exits math mode "
+                            "and renders literal text (e.g. `x^2`). Remove `$` or use `Typst` for prose with inline math"
+                        )
+            if fname == "say" and isinstance(node.func, ast.Attribute) and node.args:
+                s0 = node.args[0]
+                if isinstance(s0, ast.Constant) and isinstance(s0.value, str):
+                    say_errs, say_warns = say_issues(s0.value, node.args[1:])
+                    for problem in say_errs:
+                        errors.append(f"L{node.lineno}: {problem}")
+                    for problem in say_warns:
+                        warnings.append(f"L{node.lineno}: {problem}")
             if fname in ("MathTex", "Tex", "SingleStringMathTex"):
                 for arg in node.args:
                     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
@@ -542,6 +654,20 @@ def validate(path: Path, *, python: str | None, types: bool) -> dict:
                     warnings.append(f"L{node.lineno}: unseeded np.random.{node.func.attr}: use np.random.default_rng(<seed>) for a reproducible film")
             if isinstance(node.func, ast.Attribute) and node.func.attr == "default_rng" and not node.args:
                 warnings.append(f"L{node.lineno}: default_rng() without a seed")
+            if (isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id in random_modules and not seeded
+                    and node.func.attr not in ("seed", "Random", "SystemRandom", "getstate", "setstate")):
+                warnings.append(f"L{node.lineno}: unseeded random.{node.func.attr}: call random.seed(<n>) first "
+                                "(or use np.random.default_rng(<seed>)) for a reproducible film")
+            # two-number points: ManimGX points are (x, y, z); (x, y) raises a NumPy broadcast error at run time
+            if fname in POINT_CALLS:
+                point_args = list(node.args) + [kw.value for kw in node.keywords if kw.arg in ("point", "start", "end")]
+                for arg in point_args:
+                    if isinstance(arg, (ast.Tuple, ast.List)) and len(arg.elts) == 2 and not any(
+                            isinstance(e, ast.Starred) for e in arg.elts):
+                        warnings.append(f"L{node.lineno}: `{fname}` gets a two-number point; ManimGX points are "
+                                        "3D, so write (x, y, 0)")
+                        break
 
     # dedupe while keeping order
     errors = list(dict.fromkeys(errors))

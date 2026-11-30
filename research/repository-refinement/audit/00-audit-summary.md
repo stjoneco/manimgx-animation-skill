@@ -89,4 +89,5 @@ table). Keep SKILL.md at about 200 lines. Rationale and trade-offs:
 [06 finding register](06-audit-findings.md) ·
 [07 integration plan](07-integration-plan.md) ·
 [08 final recommendation](08-final-recommendation.md) ·
+[09 integration record](09-integration-record.md) (branch `integrate/repository-refinement`) ·
 [manifest.json](manifest.json) · [evidence/](evidence/README.md)

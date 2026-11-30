@@ -1,6 +1,6 @@
-# ManimCE → ManimGX (Conversion mode)
+# ManimCE / ManimGL → ManimGX (Conversion mode)
 
-Never install ManimCE to "compare": convert by reading, then prove the result by inspecting
+Never install ManimCE or ManimGL to "compare": convert by reading, then prove the result by inspecting
 and rendering with ManimGX. ManimGX keeps CE's *names*; behavior is ManimGX's own
 (https://manimgx.academa.ai/user-guide/coming-from-manim-ce/index.md).
 
@@ -30,11 +30,13 @@ and rendering with ManimGX. ManimGX keeps CE's *names*; behavior is ManimGX's ow
 | `MovingCameraScene` | `Scene` (`self.camera.frame` always exists) |
 | `ApplyMethod(mob.f, x)`, `ScaleInPlace`, `FadeToColor` | `mob.animate.f(x)` |
 | `get_width()`, `get_height()`, `get_color()` | `.width`, `.height`, `.color` |
+| `set_width(w)`, `set_height(h)` | `.width = w` / `.scale_to_fit_width(w)` (and `height`) |
 | `arrange_submobjects` | `arrange` |
 | `rotate_about_origin(a)` | `rotate(a, about_point=m.ORIGIN)` |
 | `get_edge_center(UP)` | `get_top()` (and `get_bottom/left/right`) |
 | `PGroup` | `Group`; `VGroup` and `Group` are one class |
-| `add_foreground_mobject` | `add_foreground_mobjects` |
+| `add_foreground_mobject` | `add_foreground_mobjects` (draw order only, not 2D camera lock) |
+| ManimGL: `from manimlib import *`, `TexText`, `self.frame`, `.fix_in_frame()`, `.set_backstroke()`, `.reorient(...)` | `import manimgx as m`, `m.Tex`/`m.Typst`, `self.camera.frame`, `ThreeDScene.add_fixed_in_frame_mobjects(...)`, `m.BackgroundRectangle(..., fill_opacity=0.9)`, `set_camera_orientation`/`move_camera` |
 | `TexTemplate`, `\usepackage`, `\def`, `\newcommand` | not available: Typst conversion; rewrite macros inline or use `m.MathTypst` |
 | `MathTex("x={{y}}")` (part only at start/after space) | `{{…}}` makes a part anywhere |
 | manim-voiceover `with self.voiceover(text=…) as tracker` + bookmarks | `self.say("… [words] …", anim1, …)` |

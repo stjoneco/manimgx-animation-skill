@@ -20,7 +20,9 @@ dark stage, few saturated accents with fixed meanings, generous space, legible t
 
 Light theme (print, slides on white): background `#FAFAF7`, ink `#1B1F24`, muted `#6B7280`,
 teal `#0F8B83`, amber `#C9711F`, violet `#7C4DBA`, sky `#2F7CC0`, focus `#B7791F`.
-Check contrast: text vs background ≥ 4.5 : 1.
+Check contrast: text vs background ≥ 4.5 : 1. Set a dark base `color=INK` explicitly on every
+`Text`, `MathTex` and `MathTypst` before selective highlighting — ManimGX defaults text to
+white even on light backgrounds (manimgx-api.md pitfall 33).
 
 ## Color semantics ("color is the cast list")
 
@@ -47,12 +49,15 @@ Check contrast: text vs background ≥ 4.5 : 1.
   720p); keep ≥ 0.4 unit margins (`to_edge(buff=0.4)`).
 - Use stable regions: **stage** (main geometry, left or centre), **panel** (right third, for
   equations/readouts), **card** (top-left/top band for the governing formula), **caption**
-  (bottom band). Decide regions per film in the style doc and keep them.
+  (bottom band). Decide regions per film in the style doc and keep them. Names that help when
+  planning: full centre, left–right (16:9), top–bottom (the natural 9:16 layout), grid,
+  progressive build, annotated diagram.
 - Visual hierarchy: the thing that matters now is the brightest/most saturated and largest;
   everything else drops to muted or lower opacity (`set_opacity(0.3)`).
-- Negative space is a feature: if a beat feels crowded, split it.
+- Negative space is a feature: if a beat feels crowded, split it. (Some house styles fix
+  numbers such as "at most six elements"; they are tastes, not rules — judge the frame.)
 - For 9:16 output design inside the central 8 × 8 square (it is identical in both aspect
-  ratios) or render a separate tall layout.
+  ratios) or switch to a vertical `TOP_BOTTOM` layout (never reuse 16:9 `LEFT_RIGHT` x-offsets).
 - Safe content zones (keep text and key geometry inside): 16:9 `x ∈ [-6.5, 6.5]`,
   `y ∈ [-3.5, 3.5]`; 9:16 `x ∈ [-3.5, 3.5]`, `y ∈ [-6.2, 6.2]`; 1:1 `x, y ∈ [-3.5, 3.5]`.
 

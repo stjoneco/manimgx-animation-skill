@@ -1089,7 +1089,15 @@
       12,
       13,
       14
-    ]
+    ],
+    "status": "built on branch integrate/repository-refinement (not merged into main)",
+    "record": "09-integration-record.md",
+    "branch_base": "4117c7f21b0c94024f88ef377504ea8d9df05394",
+    "code_head": "c99b256d19c6aa267b0caf44dc4087a5d5734f15",
+    "gates": {
+      "reference_growth_gate_12pct": "missed: +18.2 % (90,922 -> 107,470 bytes)",
+      "skill_md_lines": 199
+    }
   },
   "known_limitations": [
     "No behavioural (agent-following-skill) evaluation was run by any process.",
@@ -1098,7 +1106,8 @@
     "The integrated result is planned and dry-run, not built or tested."
   ],
   "remaining_blockers": [
-    "Authorization to integrate production changes.",
-    "Behavioural runs B1-B9 before merging instruction changes to main."
+    "Behavioural runs B1-B9 on the baseline and the integration branch before merging.",
+    "A fresh Claude Code session check that /manimgx still triggers from the merged description.",
+    "The user's decision to merge into main."
   ]
 }

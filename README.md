@@ -182,8 +182,8 @@ Name Quick, Standard, Cinematic, Revision, or Conversion to override the mode.
 A relative `manimgx render -o` path starts at the current working directory. ManimGX puts
 storyboards and any `.srt` subtitles beside the MP4. With `render_pipeline.py --project DIR`,
 look in `DIR/previews/` for drafts and storyboards, `DIR/output/` for the final MP4, and
-`DIR/manifest.json` for checks. Review storyboard and motion samples, then the video and
-the manifest's duration and resolution.
+the printed manifest path for checks (`DIR/manifest.json` on the first run). Review
+storyboard and motion samples, then the video and the manifest's duration and resolution.
 
 For a linked install, update the clone with `git pull`. For a copied install, pull and
 rerun the matching command with `--force` to keep a backup. To uninstall, remove the
@@ -209,9 +209,9 @@ In Antigravity, the skill activates automatically from natural-language prompts 
 (`Quick`, `Standard`, `Cinematic`, `Revision`, `Conversion`) to override the default choice.
 `manimgx render -o` is relative to the current working directory and writes the storyboard
 and `.srt` next to the MP4; `render_pipeline.py --project DIR` puts drafts and storyboards
-in `DIR/previews/`, the final MP4 in `DIR/output/`, and `DIR/manifest.json`. When reviewing
-a run in Antigravity, check the storyboard PNGs, contact sheet (when requested), final MP4,
-and `manifest.json`.
+in `DIR/previews/` and the final MP4 in `DIR/output/`. When reviewing a run in Antigravity,
+check the storyboard PNGs, contact sheet (when requested), final MP4, and the manifest
+path printed for that run.
 
 The scripts also work on their own:
 
@@ -290,7 +290,7 @@ project re-implements its strongest ideas for a different engine and a different
 | Narration | manim-voiceover style | `self.say()` with offline timing voice or recordings |
 
 Adopted ideas (re-expressed, not copied): the reverse knowledge tree and "spine"; one idea per
-act with question-driven segues and the revelation at ~60–70 %; semantic color identities
+act with question-driven segues and an earned reveal; semantic color identities
 ("color is the cast list"); computed geometry and honest pictures; a camera grammar where every
 zoom-in gets a pull-back; formula cards over 3D; evidence-cited review where stills are not
 proof of motion; bounded, local repair; manifests bound to output hashes. Details:

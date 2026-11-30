@@ -31,7 +31,11 @@ Write (in `planning/mathematical-verification.md` for Standard/Cinematic):
   units). Boundary and degenerate cases the picture must not contradict.
 - **Equations**, each once, in final LaTeX, split into the parts the animation will address
   (`MathTex("a^2", "+", "b^2")`) with a plain-words gloss for each part worth a camera stop.
-- **Invariants** the motion preserves (area under shear, energy, determinant sign, length).
+- **Invariants** the motion preserves (area under shear, energy, determinant sign, length),
+  and how the code keeps them *during* each move, not only at its ends (geometry-and-graphs.md:
+  `Transform` does not preserve lengths mid-move; assert invariants in `always_redraw` builders).
+- **Route**: if the user names a method, proof or representation, it is a hard requirement.
+  If it is wrong or clearly weaker, say so and ask before switching; never swap it silently.
 - **Coordinates & numbers**: coordinate system, scales, every value shown on screen — computed
   in the scene file from the same functions that draw the geometry ("geometry is computed").
 - **Misconceptions** to pre-empt (e.g. "the derivative is the secant for small h"; "a saddle

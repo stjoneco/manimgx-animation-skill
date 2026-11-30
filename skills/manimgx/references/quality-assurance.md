@@ -70,21 +70,32 @@ A failed stage with `error_kind: "environment"` is not a scene defect: report it
 
 - Never fix crowding by deleting a required formula, idea or beat, or by pushing it off frame:
   change spacing, scale, camera, plates, or split the beat.
+- **Timestamp-first user feedback**: when a user flags an issue at a timestamp (e.g. `1:15`),
+  look at that exact moment first (`render_pipeline.py scene.py Scene --times 1:15 --skip-draft`;
+  add `--contact-times 1:15` to a draft or final run to see it in the encoded video) and read
+  the image before editing code.
+- **Introspect before patching API errors**: on `AttributeError` or `TypeError`, read the
+  validator's "did you mean" names, then check the real signature in the scene interpreter
+  (`$PY -c "import inspect, manimgx as m; print(inspect.signature(m.Axes))"`) instead of
+  guessing parameter names. Never repeat an edit that already failed (retry policy:
+  animation-pipeline.md).
 - Change only what failed. Keep the previous numbered render, then compare the same moments
   before and after the fix plus one nearby beat that passed and the edit could affect.
 
-### Review rubric (score each 0–1; ship at ≥ 0.8 each)
+### Review by defect and consequence
 
-| Axis | 1.0 means |
+| Axis | Review for |
 |---|---|
 | Mathematics | every claim correct, computed, scoped; proves/illustrates honest |
 | Pedagogy | core claim lands; one idea per beat; motion carries the argument; no unexplained symbols |
 | Visual design | legible, uncluttered, consistent semantics, intentional composition and camera |
 | Implementation | validator clean, deterministic, frame-rate independent, no hacks hiding problems |
 
-Record scores with the evidence (file + panel) in the manifest's `validation_notes` for
-Standard/Cinematic. A score < 0.8 names the earliest stage to repair (see
-animation-pipeline.md retry policy).
+For Standard/Cinematic, record the defect, its effect on the viewer and the relevant file
+and panel in the current manifest's `validation_notes`. Treat broken claims, hard
+requirements and unreadable key beats as blockers. Report less consequential refinements
+separately. If a harness lacks image or playback tools, mark appearance or motion
+unverified and give the reviewer the numbered storyboard or video and relevant timestamps.
 
 ## Stage J — final checks
 

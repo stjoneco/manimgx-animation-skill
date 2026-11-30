@@ -175,3 +175,68 @@ class TexBugs(m.Scene):
     assert "unclosed `$`" in errs
     assert "argument 2 is empty" in warns
     assert "\\tfrac14" not in errs and "\\tfrac14" not in warns
+
+
+def test_mathtypst_say_decimal_and_dialect_checks(tmp_path):
+    src = '''import manimgx as m
+
+class EdgeChecks(m.Scene):
+    def construct(self) -> None:
+        bad_typ = m.MathTypst("$x^2$")
+        ok_typ = m.MathTypst("{{ x^2 : x }} + y^2")
+        num = m.DecimalNumber(0).shift(m.UP)
+        tr = m.ValueTracker(0)
+        self.play(num.animate.set_value(5), tr.animate.set_value(5))
+        self.say("Here we introduce the main curve on screen.", m.FadeIn(ok_typ))
+        self.say("[]This reveal stays crisp on screen.", m.FadeIn(bad_typ, run_time=0.6))
+        self.say("One [span] and [two] spans.", m.Write(ok_typ))
+        self.say("Nested [outer [inner]] brackets.", m.Write(ok_typ))
+        ok_typ.set_width(3)
+        ok_typ.fix_in_frame()
+        ok_typ.set_backstroke()
+        self.reorient()
+'''
+    r = validate(write(tmp_path, src), python=None, types=False)
+    errs = "\n".join(r["errors"])
+    warns = "\n".join(r["warnings"])
+    assert not r["ok"]
+    assert "2 bracketed span(s) for 1 animation(s)" in errs
+    assert "nested or unbalanced" in errs
+    assert "MathTypst wraps `$...$` automatically" in warns
+    assert "`num.animate.set_value(...)` morphs glyph shapes" in warns
+    assert "`tr.animate.set_value" not in warns
+    assert "stretches `FadeIn` across the entire sentence" in warns
+    assert "set_width does not exist" in warns
+    assert "fix_in_frame is ManimGL" in warns
+    assert "set_backstroke is ManimGL" in warns
+    assert "reorient is ManimGL" in warns
+
+
+def test_python_random_seeding_and_two_number_points(tmp_path):
+    src = '''import random
+
+import manimgx as m
+
+
+class Points(m.Scene):
+    def construct(self) -> None:
+        a = m.Dot((1, 2))
+        b = m.Line((0, 0), (1, 1))
+        c = m.Dot().move_to((1, 2))
+        ok = m.Dot((1, 2, 0)).move_to(m.ORIGIN)
+        v = m.Vector((1, 2))
+        x = random.uniform(-1, 1)
+        self.play(m.FadeIn(a), m.Create(b), m.FadeIn(c), m.FadeIn(ok), m.GrowArrow(v))
+'''
+    warns = "\n".join(validate(write(tmp_path, src), python=None, types=False)["warnings"])
+    assert warns.count("two-number point") == 3  # Dot, Line, move_to; not the 3D point or Vector
+    assert "unseeded random.uniform" in warns
+    seeded = src.replace("import random\n", "import random\n\nrandom.seed(7)\n")
+    assert "unseeded random" not in "\n".join(validate(write(tmp_path, seeded), python=None, types=False)["warnings"])
+
+
+@pytest.mark.render
+def test_missing_export_suggests_close_names(tmp_path):
+    src = GOOD.replace("m.Circle(radius", "m.Circel(radius")
+    errs = "\n".join(validate(write(tmp_path, src), python=None, types=False)["errors"])
+    assert "no `m.Circel` (did you mean `m.Circle`" in errs

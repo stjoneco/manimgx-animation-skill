@@ -82,12 +82,27 @@ re-implemented here and verified on ManimGX 0.1.1 before inclusion; no files wer
 Measured here rather than adopted as stated: the container duration rule (rounded up to the frame
 grid plus one frame, up to two frames over the scene clock, not "one frame").
 
-## Claude Code skill format
+## Skill format
 
-- https://code.claude.com/docs/en/skills (fetched 2026-11-27): frontmatter fields
-  (`name`, `description`, `when_to_use` sharing a 1,536-character listing cap, `argument-hint`,
-  `license`, `compatibility`, `metadata`), `${CLAUDE_SKILL_DIR}`, supporting files,
-  SKILL.md under 500 lines, live reload of `~/.claude/skills/`.
+- Agent Skills specification (https://agentskills.io/specification; agentskills/agentskills
+  `83021e2`): fields `name`, `description` (≤ 1,024 characters), `license`, `compatibility`,
+  `metadata`, `allowed-tools`. SKILL.md uses only these, so strict validators accept it; the
+  trigger phrases are part of `description`.
+- Claude Code (https://code.claude.com/docs/en/skills, fetched 2026-11-27): `${CLAUDE_SKILL_DIR}`,
+  supporting files, SKILL.md under 500 lines, live reload of `~/.claude/skills/`.
+
+## Five-repository refinement (2026-11-30) — research only, not dependencies
+
+Read-only; no code, prompts or prose copied. Licences differ, which is why nothing was copied:
+
+- adithya-s-k/manim_skill `cef0450` — MIT; `skills/manimgl-best-practices` is CC BY-NC-SA 4.0.
+- marcelo-earth/generative-manim `f681cc7` — Apache-2.0.
+- Wing900/ManimCat `378e4dc` — AGPL-3.0-or-later.
+- Yusuke710/manim-skill `a0048d9` — MIT.
+- NousResearch/hermes-agent `skills/creative/manim-video` (`c3e2ce5`) — MIT.
+
+What was kept: research-synthesis.md §7. Full audit: `research/repository-refinement/` in
+the source repository (not installed with the skill).
 
 ## Re-validation
 

@@ -27,7 +27,10 @@ layer (CLI, interpreter, package/CLI mismatch, GPU adapter, render, MP4).
 | final has fewer frames than duration×fps | variable frame rate (held frames once) | expected |
 | Windows: `UnicodeEncodeError: 'charmap'` from `manimgx inspect`/`render` when output is piped | ManimGX 0.1.1 prints non-cp1252 characters (θ, →) to a legacy code page | set `PYTHONUTF8=1` (the skill's scripts do this for their child processes) |
 | `width and height must be even and positive` | odd render size | use even sizes (`1280x720`, `1080x1920`) |
-| a `{{…}}` part looks cut, or a colored term is wrong | nested braces in `{{…}}`, or `tex_to_color_map` cut a command | pass separate strings / color by index (manimgx-api.md 17–18) |
+| a `{{…}}` part looks cut, or a colored term is wrong | nested braces in `{{…}}`, or `tex_to_color_map` cut a command | pass separate strings, color by index, or name parts in `MathTypst` (manimgx-api.md 17–18, 28) |
+| `MathTypst` shows literal `x^2`, or `unknown variable: PF` | outer `$…$`; unquoted multi-letter name | manimgx-api.md 28 |
+| a number morphs into blobs instead of counting | `DecimalNumber.animate.set_value` | `ChangeDecimalToValue` (manimgx-api.md 29) |
+| `FadeIn` in `self.say()` lasts the whole sentence | no brackets: animations span the line | `[]` at the trigger word (manimgx-api.md 30) |
 | `manimgx` works in your terminal but not for the agent | agent shell lacks `~/.local/bin` on PATH | the scripts also look in uv's tool bin dir and `~/.local/bin`; `doctor.py` says which |
 | a keyword "has no effect" and the validator says *accepted but ignored* | CE compatibility parameter | use the ManimGX way (see the warning; e.g. `set_fill_by_value` for Surface colors) |
 | preview fails headless | needs a display | use inspect/render |

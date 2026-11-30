@@ -16,8 +16,9 @@ With --project DIR the layout is DIR/previews (storyboards, draft) and DIR/outpu
 and the manifest goes to DIR/manifest.json; otherwise files go beside the scene.
 
 Exit status: 0 success; 1 a stage failed (validation error, render error, unplayable MP4);
-2 bad arguments. Layout problems from inspect are reported, not fatal: an agent must look
-at the storyboard and decide (see references/quality-assurance.md).
+2 bad arguments. Layout problems are reported, not fatal: the stage is marked [warn] (not
+[ok ]), the manifest counts them in problems_total, and an agent must look at the storyboard
+and decide (see references/quality-assurance.md).
 """
 
 from __future__ import annotations
@@ -205,6 +206,54 @@ def even_resolution(text: str) -> str | None:
     return None
 
 
+_SRT_STAMP = r"(\d{2,}):([0-5]\d):([0-5]\d),(\d{3})"
+_SRT_RANGE = re.compile(rf"{_SRT_STAMP}\s+-->\s+{_SRT_STAMP}")
+
+
+def check_subtitles(path: Path | None, duration_s: float) -> dict[str, Any]:
+    """Check the non-overlapping caption lane emitted for this MP4 by ManimGX."""
+    problems: list[str] = []
+    report = {"ok": False, "cue_count": 0, "video_duration_s": duration_s, "problems": problems}
+    if path is None:
+        problems.append("render did not write a subtitle file")
+        return report
+    try:
+        text = path.read_text(encoding="utf-8-sig").strip()
+    except (OSError, UnicodeError):
+        problems.append("could not read the generated subtitle file as UTF-8")
+        return report
+    if not text:
+        problems.append("subtitle file has no cues")
+        return report
+
+    def milliseconds(parts: tuple[str, ...]) -> int:
+        hours, minutes, seconds, ms = map(int, parts)
+        return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms
+
+    prior_end, prior_cue = 0, 0
+    latest_ms = round(duration_s * 1000)
+    for number, block in enumerate(re.split(r"\n[^\S\n]*\n", text), 1):
+        lines = block.splitlines()
+        match = _SRT_RANGE.fullmatch(lines[1].strip()) if len(lines) >= 3 else None
+        if match is None or lines[0].strip() != str(number) or not any(line.strip() for line in lines[2:]):
+            problems.append(f"cue {number}: invalid index, time range or caption text")
+            continue
+        start = milliseconds(match.groups()[:4])
+        end = milliseconds(match.groups()[4:])
+        report["cue_count"] += 1
+        if start >= end:
+            problems.append(f"cue {number}: end must follow start")
+            continue
+        if start < prior_end:
+            problems.append(f"cue {number}: starts {prior_end - start} ms before cue {prior_cue} ends")
+        if end > latest_ms:
+            problems.append(f"cue {number}: ends {end - latest_ms} ms after the video")
+        if end > prior_end:
+            prior_end, prior_cue = end, number
+    report["ok"] = not problems
+    return report
+
+
 def decode_check(path: Path) -> dict[str, Any]:
     """Decode every video frame: with a system FFmpeg or GStreamer if present (works offline),
     otherwise with PyAV in a throwaway uv environment (needs network the first time)."""
@@ -321,19 +370,32 @@ def sha256(path: Path) -> str:
 
 def free_path(path: Path, overwrite: bool) -> Path:
     """`path`, or path-2, path-3 … if it exists and overwriting is not allowed."""
-    if overwrite or not path.exists():
+    if overwrite or (not path.exists() and not path.is_symlink()):
         return path
     k = 2
     while True:
         candidate = path.with_name(f"{path.stem}-{k}{path.suffix}")
-        if not candidate.exists():
+        if not candidate.exists() and not candidate.is_symlink():
             return candidate
         k += 1
 
 
-def run(cmd: list[str], cwd: Path) -> dict[str, Any]:
+def run(cmd: list[str], cwd: Path, timeout: float | None = None) -> dict[str, Any]:
     t0 = time.perf_counter()
-    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        def text(value: Any) -> str:
+            return value.decode("utf-8", "replace") if isinstance(value, bytes) else (value or "")
+        return {
+            "command": cmd,
+            "returncode": 124,
+            "seconds": round(time.perf_counter() - t0, 2),
+            "stdout": text(exc.stdout),
+            "stderr": (text(exc.stderr) + f"\nstopped after --timeout {timeout:g} s").strip(),
+            "timed_out": True,
+        }
     return {
         "command": cmd,
         "returncode": r.returncode,
@@ -350,13 +412,38 @@ _ENVIRONMENT_MARKERS = (
     "read-only file system",
     "permission denied",
     "command not found",
+    "no space left on device",
+    "disk quota exceeded",
+    "segmentation fault",
+    "fatal python error",
 )
+# Running out of memory: often fixable by lighter settings, so neither "scene" nor "environment".
+_RESOURCE_MARKERS = ("memoryerror", "unable to allocate", "out of memory", "cannot allocate memory")
+# What to do about each kind; only "scene" means "edit the scene".
+FAILURE_ADVICE = {
+    "environment": "environment problem: report it, do not edit the scene",
+    "resource": "out of memory: lower the resolution, sample counts or surface density, or report it",
+    "timeout": "stopped by --timeout: raise it for long renders, or look for runaway updaters",
+    "scene": "scene failed to run",
+}
 
 
-def classify_failure(stderr: str, stdout: str = "") -> str:
-    """'environment' (report it; editing the scene will not help) or 'scene' (repairable)."""
+def classify_failure(stderr: str, stdout: str = "", returncode: int | None = None, timed_out: bool = False) -> str:
+    """'timeout', 'resource' or 'environment' (report; the scene is probably fine) or 'scene' (repair)."""
+    if timed_out:
+        return "timeout"
     text = f"{stderr}\n{stdout}".lower()
-    return "environment" if any(marker in text for marker in _ENVIRONMENT_MARKERS) else "scene"
+    if any(marker in text for marker in _RESOURCE_MARKERS):
+        return "resource"
+    if (returncode is not None and returncode < 0) or any(marker in text for marker in _ENVIRONMENT_MARKERS):
+        return "environment"  # killed by a signal, or the machine refused
+    return "scene"
+
+
+def failure_kind(result: dict[str, Any]) -> str:
+    return classify_failure(result["stderr"], result["stdout"], result.get("returncode"), result.get("timed_out", False))
+
+
 
 
 _PLAY = re.compile(r"\s+#(\d+)\s+([\d.]+)[–-]\s*([\d.]+)s\s+(\S+)\s+(.*)$")
@@ -409,6 +496,37 @@ def manimgx_version(cli: str) -> str | None:
     return r.stdout.strip().split()[-1] if r.returncode == 0 else None
 
 
+def parse_seconds(raw: str) -> float:
+    """Seconds (`12.5`) or a player's clock (`1:15`, `0:04.5`, `1:02:03`) → seconds."""
+    token = raw.strip()
+    parts = token.split(":")
+    if not token or len(parts) > 3 or any(not part.strip() for part in parts):
+        raise ValueError(f"not a time: {raw!r}")
+    *whole, last = parts
+    seconds = float(last)
+    units = [int(part) for part in whole]
+    if not math.isfinite(seconds) or seconds < 0 or any(u < 0 for u in units):
+        raise ValueError(f"not a time: {raw!r}")
+    if units and seconds >= 60 or len(units) == 2 and units[1] >= 60:
+        raise ValueError(f"clock field out of range: {raw!r}")
+    total = 0.0
+    for unit in units:
+        total = (total + unit) * 60
+    return total + seconds
+
+
+def parse_inspect_times(raw: str) -> list[str]:
+    """`--times` (seconds, M:SS or `end`, comma-separated) → values for `manimgx inspect -t`."""
+    out: list[str] = []
+    for item in raw.split(","):
+        token = item.strip()
+        if token == "end":
+            out.append("end")
+        else:
+            out.append(f"{parse_seconds(token):.4f}".rstrip("0").rstrip(".") or "0")
+    return out
+
+
 def sequence_times(spec: str) -> list[str]:
     """'4:6:5' → five evenly spaced times from 4 s to 6 s."""
     a, b, n = spec.split(":")
@@ -424,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("file", type=Path)
     ap.add_argument("scene", nargs="?", help="scene class (needed if the file has several)")
     ap.add_argument("--project", type=Path, help="project dir: previews/, output/, manifest.json")
-    ap.add_argument("--times", help="extra inspect times, e.g. 1.5,8,end")
+    ap.add_argument("--times", help="extra inspect times in seconds or M:SS, e.g. 1.5,1:15,end")
     ap.add_argument("--midpoints", action="store_true", help="also inspect the middle of every play that is not a wait")
     ap.add_argument("--sequence", action="append", default=[], help="START:END:N frames for a motion strip (repeatable)")
     ap.add_argument("--draft-res", default="1280x720")
@@ -440,27 +558,37 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--expect-duration", type=float, metavar="SECONDS",
                     help="require the inspected scene clock to match within 0.01 s")
     ap.add_argument("--decode", action="store_true", help="require a full decode of the final (or draft) video")
+    ap.add_argument("--check-subtitles", action="store_true",
+                    help="require a generated SRT with non-overlapping cues within the final (or draft) video")
     contact = ap.add_mutually_exclusive_group()
     contact.add_argument("--contact-sheet", type=int, metavar="N", help="tile N evenly spaced frames from the encoded video")
-    contact.add_argument("--contact-times", metavar="SECONDS", help="tile encoded frames at comma-separated times")
+    contact.add_argument("--contact-times", metavar="TIMES", help="tile encoded frames at comma-separated seconds or M:SS")
     ap.add_argument("--overwrite", action="store_true", help="replace existing outputs instead of numbering")
     ap.add_argument("--manifest", type=Path, help="manifest path (default: project or scene dir)")
     ap.add_argument("--title", help="title recorded in the manifest")
     ap.add_argument("--open", action="store_true", help="open the final (or draft) video when done")
     ap.add_argument("--json", action="store_true", help="print the manifest JSON at the end")
+    ap.add_argument("--timeout", type=float, metavar="SECONDS",
+                    help="stop any stage that runs longer (default: no limit; renders can be long on CPU)")
     args = ap.parse_args(argv)
     contact_times = None
     if args.contact_times is not None:
         try:
-            contact_times = sorted(float(t) for t in args.contact_times.split(","))
+            contact_times = sorted(parse_seconds(t) for t in args.contact_times.split(","))
         except ValueError:
-            ap.error("--contact-times needs comma-separated seconds")
-        if any(not math.isfinite(t) or t < 0 for t in contact_times):
-            ap.error("--contact-times needs finite nonnegative seconds")
+            ap.error("--contact-times needs comma-separated nonnegative seconds or M:SS")
+    inspect_times = None
+    if args.times:
+        try:
+            inspect_times = parse_inspect_times(args.times)
+        except ValueError:
+            ap.error("--times needs comma-separated nonnegative seconds, M:SS or `end`")
+    if args.timeout is not None and (not math.isfinite(args.timeout) or args.timeout <= 0):
+        ap.error("--timeout needs a positive number of seconds")
     if args.contact_sheet is not None and args.contact_sheet < 1:
         ap.error("--contact-sheet needs a positive frame count")
-    if args.skip_draft and not args.final and (args.decode or args.contact_sheet or contact_times):
-        ap.error("decode and contact sheets require a draft or final render")
+    if args.skip_draft and not args.final and (args.decode or args.check_subtitles or args.contact_sheet or contact_times):
+        ap.error("decode, subtitle checks and contact sheets require a draft or final render")
     if args.expect_duration is not None and (not math.isfinite(args.expect_duration) or args.expect_duration < 0):
         ap.error("--expect-duration needs finite nonnegative seconds")
 
@@ -498,19 +626,50 @@ def main(argv: list[str] | None = None) -> int:
     }
     failed = False
 
+    def execute(cmd: list[str], cwd: Path) -> dict[str, Any]:
+        return run(cmd, cwd) if args.timeout is None else run(cmd, cwd, timeout=args.timeout)
+
     def stage(name: str, ok: bool, **data: Any) -> None:
         nonlocal failed
-        manifest["stages"][name] = {"ok": ok, **data}
-        mark = "ok " if ok else "FAIL"
+        # ok: completed and clean · warn: completed, but layout problems need a look · FAIL: did not complete
+        status = "failed" if not ok else ("warn" if data.get("layout_problems") else "ok")
+        manifest["stages"][name] = {"ok": ok, "status": status, **data}
+        mark = {"failed": "FAIL", "warn": "warn", "ok": "ok "}[status]
         print(f"[{mark}] {name}" + (f" — {data.get('summary')}" if data.get("summary") else ""))
         failed = failed or not ok
+
+    def stage_render(name: str, result: dict[str, Any], path: Path, resolution: str, fps: int) -> None:
+        stdout, stderr = result["stdout"], result["stderr"]
+        ok = result["returncode"] == 0
+        probe = probe_mp4(path) if ok else {"ok": False, "problems": ["render failed"]}
+        if ok and (miss := expectation_problems(probe, resolution, fps, manifest.get("duration_s"))):
+            probe["problems"] += miss
+            probe["ok"] = False
+        report = parse_inspect(stdout)
+        failure = {} if ok else {"error_kind": failure_kind(result)}
+        stage(name, ok and probe["ok"], summary=stdout.strip().splitlines()[0] if stdout.strip() else stderr[-500:],
+              command=result["command"], render_seconds=result["seconds"], probe=probe, **report, **failure)
+        for problem in report["layout_problems"]:
+            print(f"    {name}: {problem}")
+        if not ok:
+            print(stderr[-3000:])
+            return
+        if not path.is_file():
+            return
+        output = {"path": str(path), "sha256": sha256(path), "resolution": resolution, "fps": fps, "probe": probe}
+        # In overwrite mode a previous captioned run can leave an SRT beside a silent export.
+        srt = path.with_suffix(".srt")
+        if f"subtitles: {srt}" in stdout.splitlines() and srt.is_file():
+            output["subtitles"] = {"path": str(srt), "sha256": sha256(srt)}
+        manifest["outputs"][name] = output
+        manifest["reproduce"].append(" ".join(result["command"]))
 
     # 1. static validation
     if not args.no_validate:
         cmd = [sys.executable, str(HERE / "validate_scene.py"), str(scene_file), "--json"]
         if args.no_types:
             cmd.append("--no-types")
-        r = run(cmd, base)
+        r = execute(cmd, base)
         try:
             report = json.loads(r["stdout"])
         except json.JSONDecodeError:
@@ -530,12 +689,12 @@ def main(argv: list[str] | None = None) -> int:
 
     # 2. native inspection (default sampling)
     sb = free_path(previews / f"{label}.storyboard.png", args.overwrite)
-    r = run([cli, "inspect", *target, "-o", str(sb)], base)
+    r = execute([cli, "inspect", *target, "-o", str(sb)], base)
     ok, parsed = inspect_result(r)
     if not ok:
-        kind = classify_failure(r["stderr"], r["stdout"])
+        kind = failure_kind(r)
         stage("inspect", False, error_kind=kind, stderr=r["stderr"][-3000:] or r["stdout"][-3000:],
-              summary="environment problem: report it, do not edit the scene" if kind == "environment" else "scene failed to run")
+              summary=FAILURE_ADVICE[kind])
         print(r["stderr"][-3000:] or r["stdout"][-3000:])
         return finish(manifest, args, previews, base)
     stage("inspect", True, summary=parsed.get("layout_summary"), command=r["command"], **parsed)
@@ -553,17 +712,17 @@ def main(argv: list[str] | None = None) -> int:
     extra: list[tuple[str, list[str]]] = []
     if args.midpoints and (mids := midpoint_times(parsed.get("timeline", []))):
         extra.append(("midpoints", mids))
-    if args.times:
-        extra.append(("moments", [t for t in args.times.split(",") if t]))
+    if inspect_times:
+        extra.append(("moments", inspect_times))
     for k, spec in enumerate(args.sequence):
         extra.append((f"sequence-{k + 1}", sequence_times(spec)))
     for name, times in extra:
         out = free_path(previews / f"{label}.{name}.png", args.overwrite)
-        r = run([cli, "inspect", *target, "-t", ",".join(times), "-o", str(out)], base)
+        r = execute([cli, "inspect", *target, "-t", ",".join(times), "-o", str(out)], base)
         ok, sub = inspect_result(r)
         summary = sub["layout_summary"] if ok else (r["stderr"] or r["stdout"])[-1000:].strip()
         if not ok:
-            sub["error_kind"] = classify_failure(r["stderr"], r["stdout"])
+            sub["error_kind"] = failure_kind(r)
         stage(f"inspect:{name}", ok, summary=summary, times=times, command=r["command"], **sub)
         for problem in sub.get("layout_problems", []):
             print(f"    {name}: {problem}")
@@ -573,19 +732,8 @@ def main(argv: list[str] | None = None) -> int:
     # 3. draft render
     if not args.skip_draft:
         draft = free_path(previews / f"{label}.draft.mp4", args.overwrite)
-        r = run([cli, "render", *target, "-r", args.draft_res, "--fps", str(args.draft_fps), "-o", str(draft)], base)
-        probe = probe_mp4(draft) if r["returncode"] == 0 else {"ok": False, "problems": ["render failed"]}
-        if r["returncode"] == 0 and (miss := expectation_problems(probe, args.draft_res, args.draft_fps, manifest.get("duration_s"))):
-            probe["problems"] += miss
-            probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
-        stage("draft", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=r["command"], render_seconds=r["seconds"], probe=probe, **why)
-        if r["returncode"] == 0:
-            manifest["outputs"]["draft"] = {"path": str(draft), "sha256": sha256(draft), "resolution": args.draft_res, "fps": args.draft_fps, "probe": probe}
-            manifest["reproduce"].append(" ".join(r["command"]))
-        else:
-            print(r["stderr"][-3000:])
+        r = execute([cli, "render", *target, "-r", args.draft_res, "--fps", str(args.draft_fps), "-o", str(draft)], base)
+        stage_render("draft", r, draft, args.draft_res, args.draft_fps)
 
     # 4. final render
     if args.final and not failed:
@@ -595,26 +743,19 @@ def main(argv: list[str] | None = None) -> int:
             cmd += ["--crf", str(args.crf)]
         if args.preset:
             cmd += ["--preset", args.preset]
-        r = run(cmd, base)
-        probe = probe_mp4(final) if r["returncode"] == 0 else {"ok": False, "problems": ["render failed"]}
-        if r["returncode"] == 0 and (miss := expectation_problems(probe, args.final_res, args.final_fps, manifest.get("duration_s"))):
-            probe["problems"] += miss
-            probe["ok"] = False
-        why = {"error_kind": classify_failure(r["stderr"], r["stdout"])} if r["returncode"] else {}
-        stage("final", r["returncode"] == 0 and probe["ok"], summary=r["stdout"].strip().splitlines()[0] if r["stdout"].strip() else r["stderr"][-500:],
-              command=cmd, render_seconds=r["seconds"], probe=probe, **why)
-        if r["returncode"] == 0:
-            manifest["outputs"]["final"] = {"path": str(final), "sha256": sha256(final), "resolution": args.final_res, "fps": args.final_fps, "probe": probe}
-            srt = final.with_suffix(".srt")
-            if srt.exists():
-                manifest["outputs"]["subtitles"] = str(srt)
-            manifest["reproduce"].append(" ".join(cmd))
-        else:
-            print(r["stderr"][-3000:])
+        r = execute(cmd, base)
+        stage_render("final", r, final, args.final_res, args.final_fps)
 
     # 5. checks requested on the encoded deliverable (the final if there is one)
     video = manifest["outputs"].get("final", manifest["outputs"].get("draft"))
+    sidecar = video.get("subtitles") if video else None
+    if sidecar:
+        manifest["outputs"]["subtitles"] = sidecar["path"]
     if video and not failed:
+        if args.check_subtitles:
+            checked = check_subtitles(Path(sidecar["path"]) if sidecar else None, video["probe"]["duration_s"])
+            summary = "; ".join(checked["problems"]) or f"{checked['cue_count']} cues within the video"
+            stage("subtitles", checked.pop("ok"), summary=summary, **checked)
         if args.decode:
             decoded = decode_check(Path(video["path"]))
             video["probe"]["decode"] = decoded
@@ -638,28 +779,60 @@ def main(argv: list[str] | None = None) -> int:
     return finish(manifest, args, previews, base)
 
 
+PROJECT_FIELDS = ("planning", "scenes")  # describe the film, not one run: carried to later runs
+
+
+def previous_manifest(requested: Path) -> dict[str, Any] | None:
+    """The newest existing report at `requested` or its numbered siblings (`-2`, `-3`, …)."""
+    latest, candidate, k = None, requested, 2
+    while candidate.exists():
+        latest = candidate
+        candidate = requested.with_name(f"{requested.stem}-{k}{requested.suffix}")
+        k += 1
+    if latest is None:
+        return None
+    try:
+        data = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, base: Path) -> int:
     ok = all(s["ok"] for s in manifest["stages"].values())
     manifest["status"] = "succeeded" if ok else "failed"
+    flagged = {name: len(s.get("layout_problems") or []) for name, s in manifest["stages"].items()}
+    flagged = {name: n for name, n in flagged.items() if n}
+    manifest["problems_total"] = sum(flagged.values())
     note = "Layout diagnostics are sampled and 2D-only; storyboards must be looked at."
     if note not in manifest["known_limitations"]:
         manifest["known_limitations"].append(note)
-    path = args.manifest or ((args.project / "manifest.json") if args.project else base / f"{manifest['title']}.manifest.json")
-    path = Path(path)
-    if path.exists() and not args.overwrite:
-        try:  # keep fields a human or agent added (title, limitations, validation notes)
-            old = json.loads(path.read_text(encoding="utf-8"))
-            for key in ("validation_notes", "scenes", "planning"):
-                if key in old:
-                    manifest.setdefault(key, old[key])
-            if not args.title and "title" in old:
-                manifest["title"] = old["title"]
-            manifest["known_limitations"] = sorted(set(old.get("known_limitations", [])) | set(manifest["known_limitations"]))
-        except (json.JSONDecodeError, OSError):
-            path = free_path(path, False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    requested = args.manifest or ((args.project / "manifest.json") if args.project else base / f"{manifest['title']}.manifest.json")
+    requested.parent.mkdir(parents=True, exist_ok=True)
+    # Carry what describes the project (title, planning files, scene list) from the newest
+    # earlier report; never its review notes or limitations, which belong to that run.
+    if (old := previous_manifest(requested)) is not None:
+        for key in PROJECT_FIELDS:
+            if key in old:
+                manifest.setdefault(key, old[key])
+        if not args.title and isinstance(old.get("title"), str):
+            manifest["title"] = old["title"]
+    report = json.dumps(manifest, indent=2) + "\n"
+    while True:
+        path = free_path(requested, args.overwrite)
+        try:
+            with path.open("w" if args.overwrite else "x", encoding="utf-8") as stream:
+                stream.write(report)
+            break
+        except FileExistsError:
+            if args.overwrite:
+                raise
+            # Another run reserved this filename after our availability check.
+            continue
     print(f"manifest: {path}")
+    if flagged:
+        print(f"[warn] {manifest['problems_total']} layout problem(s) in {', '.join(flagged)}: "
+              "look at them before delivery (warn is not a pass)")
     for kind in ("final", "draft"):
         if kind in manifest["outputs"]:
             o = manifest["outputs"][kind]

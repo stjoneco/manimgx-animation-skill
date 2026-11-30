@@ -19,7 +19,8 @@ what a motion teaches, cut it.
 | MICROSCOPE | show a limit: zoom follows the shrinking parameter so the local picture keeps its size while the curve straightens | `frame.add_updater(lambda f: f.scale_to_fit_width(W0 * s()).move_to(P + (Z0 - P) * s()))` with `s = d/d0`; compensate stroke widths (see manimgx-api.md pitfalls 11–14); `examples/derivative_of_sine.py` |
 
 House rules: one camera move at a time; no camera motion while the viewer must read a
-new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly are.
+new formula; 3D set pieces are never fully still (slow orbit), 2D stages mostly are. A moving
+2D camera carries labels with it unless an updater re-places them (manimgx-api.md pitfall 32).
 
 ## Timing (seconds, at normal pace)
 
@@ -60,5 +61,7 @@ path stays the same, only the clock changes.
 - Carry objects forward: `TransformFromCopy` from where a quantity came from to where it is
   used next (the viewer sees provenance).
 - Replace repetitive fade-in/fade-out with motion that carries meaning: shift, grow from the
-  thing that caused it, transform from a predecessor.
-- End on a composed tableau that summarizes the film; hold it.
+  thing that caused it, transform from a predecessor. Vary layout and rhythm between beats.
+- Callouts, braces and highlight boxes appear, hold while they matter, then go.
+- End on a composed tableau that summarizes the film; hold it (not on a blank `FadeOut` of
+  everything, unless asked).
