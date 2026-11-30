@@ -1,0 +1,8 @@
+from manim import Circle, Create, Scene
+
+
+class TwoUnitCircle(Scene):
+    def construct(self):
+        circle = Circle().set_width(2)
+        self.play(Create(circle), run_time=0.5)
+        self.wait(0.5)

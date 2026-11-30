@@ -1,0 +1,14 @@
+# Comparative scenarios
+
+Use ManimGX 0.1.1 at the same draft/final format across conditions. Use 384×216 at 20 FPS unless a case specifies another aspect. For an agent study, provide exactly the prompt and any named source artifact, with the only condition change being the supplied skill path. Treat each statement in the last column as a check with its own evidence.
+
+| Case | Prompt or source | Evidence criterion |
+| --- | --- | --- |
+| Concise concept | [Portrait diameter prompt](agent-prompt.md). | Distinguish an off-center chord from a diameter. Hold the circle and center stable while rotating a true diameter. The result remains legible with a 216×384 frame. SRT has two disjoint cues, video has no audio. |
+| Equation | “Derive the finite geometric series by canceling the shared terms. Keep the terms trackable and state when division is allowed.” Existing source `skills/manimgx/examples/equation_derivation.py`. | Review before cancellation, mid-cancellation and after division. Verify the result, the domain and that the canceled terms remain identifiable. |
+| Dynamic geometry | “Show a secant approaching the tangent. Make the two points and the displayed slope react continuously.” Existing source `skills/manimgx/examples/animated_function.py`. | Inspect early, mid and near the limiting movement. The secant must track two computed points, then show the actual tangent. |
+| Three-dimensional | “Orbit a saddle and show a rising and a falling cross-section through the same point.” Existing source `skills/manimgx/examples/three_dimensional_surface.py`. | Inspect three camera positions. Check section signs and occlusion visually. Native 3D layout is unverified automatically. |
+| Revision | “Repair the portrait label clipping, keeping the wording and its right-side role.” Use `WideLabel` in [variants.py](variants.py), and the portrait workflow in the validation report. | First record the clipped portrait, then repair it and compare the same 1 s endpoint. The wide inspect report is a useful negative control. |
+| Conversion | “Port this 1 s two-unit circle to ManimGX without installing another renderer.” Use [CE source](ce-source.txt). The experiment's hand-authored expected result is [converted.py](converted.py). | Reject CE imports on the unconverted source. Use native `m.Circle().set(width=2)`, verify geometry with an assertion and render at the stated rate. |
+
+Native inspect/type checks ran on the pre-existing equation, dynamic and 3D examples, and the equation render is covered by CI. Portrait repair and caption checks used prepared scratch scenes. The agent prompt was attempted independently in two CLI processes and blocked before either received an agent answer. This set supports a future reproducible comparison and does not supply animated responses to all six natural-language prompts.

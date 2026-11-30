@@ -4,6 +4,11 @@ No future releases are planned; this file records what exists.
 
 ## Unreleased
 
+- Record the draft and final render's layout findings, number manifests per run, and add
+  an optional `--check-subtitles` gate for the generated SRT.
+- Choose the teaching arc by the viewer's question and record consequential review findings
+  with evidence. See the repository-refinement handoff for reproduction and source coverage.
+
 - Second Math-To-Manim research pass (Antigravity and Codex in parallel, merged after review):
   - `render_pipeline.py`: `--midpoints` inspects the middle of every play; `--expect-duration`
     checks the scene clock; `--contact-times` samples chosen moments of the encoded video, and

@@ -39,6 +39,17 @@ projects below. Their notices are reproduced where material from them is adapted
   or prompts are copied. A few short phrases are quoted with attribution in
   `skills/manimgx/references/research-synthesis.md`.
 
+## Independent repository research
+
+The repository-refinement audit references [Manim Skill](https://github.com/adithya-s-k/manim_skill),
+[Generative Manim](https://github.com/marcelo-earth/generative-manim),
+[ManimCat](https://github.com/Wing900/ManimCat),
+[Manim Skill](https://github.com/Yusuke710/manim-skill), and the
+[Hermes Manim Video skill](https://github.com/NousResearch/hermes-agent/tree/main/skills/creative/manim-video).
+Source revisions, directory-specific licensing and the work each source informed are recorded
+in the repository's `research/repository-refinement/` audit. The adaptations use original
+prose and code. The projects' source, prompts and media are not distributed here.
+
 ## Tools used at run time (not distributed)
 
 - [uv](https://github.com/astral-sh/uv) and [ty](https://github.com/astral-sh/ty) — Astral, MIT/Apache-2.0.

@@ -1,0 +1,204 @@
+{
+  "status": "complete",
+  "assigned_branch": "test-codex",
+  "shared_baseline_sha": "78460de297a3fc2ca1713cc5dc0fe62752de7d78",
+  "research_date": "2026-11-30",
+  "baseline_bridge_sha": "245ef4723e701d20006cd945a101e9293b710938",
+  "environment": {
+    "os": "Linux x86-64",
+    "python": "3.14.8",
+    "uv": "0.13.10",
+    "backend": "CPU Vulkan",
+    "manimgx": "0.1.1"
+  },
+  "external_revisions": {
+    "adithya-s-k/manim_skill": "cef045011722d285692e3381d12d4d637da56e18",
+    "marcelo-earth/generative-manim": "f681cc78a6b1cad8443b6af4b3a1adbfed9d3e0e",
+    "Wing900/ManimCat": "378e4dc31bdac4c8799ecc236db644ff7c3ebc25",
+    "Yusuke710/manim-skill": "a0048d9e265499038f34a9aa58ff16d306b5034c",
+    "NousResearch/hermes-agent": "1c995639c17da957365945abb9967d30c7cc0cca",
+    "academa-labs/manimgx (repository head)": "1fb4dd7327bf5ed7d0c40d022c05cb816455ae1d",
+    "academa-labs/manimgx (v0.1.1)": "0507708dc5d731478786de2f46ca8a1660d514d6",
+    "HarleyCoops/Math-To-Manim": "0457f8c0f2e060aca6c8a15f3742f479495bed03"
+  },
+  "findings": [
+    {
+      "id": "test-codex-01",
+      "classification": "adapt",
+      "status": "implemented",
+      "subject": "layout at the rendered aspect",
+      "commit": "1f9d5a9b03b08543d1d373dccb3f086b071763af"
+    },
+    {
+      "id": "test-codex-02",
+      "classification": "adapt",
+      "status": "implemented",
+      "subject": "timing of the freshly emitted native SRT",
+      "commit": "dd61f0dec83f26a807a75638a94480bfed5672d1"
+    },
+    {
+      "id": "test-codex-03",
+      "classification": "replace",
+      "status": "implemented",
+      "subject": "manifest and review isolation per run",
+      "commit": "5d928711f3dc7216979bc785792d173796225856"
+    },
+    {
+      "id": "test-codex-04",
+      "classification": "synthesize and simplify",
+      "status": "implemented",
+      "subject": "viewer-led design and evidence-based defect review",
+      "commit": "6710099f18ba23bb6426d134ccb67a8ce3ccff5f"
+    },
+    {
+      "id": "test-codex-05",
+      "classification": "already covered",
+      "status": "retained",
+      "subject": "audience, semantic design, repair, and timestamped review"
+    },
+    {
+      "id": "test-codex-06",
+      "classification": "reject",
+      "status": "declined",
+      "subject": "external renderers, services, and harness tooling"
+    },
+    {
+      "id": "test-codex-07",
+      "classification": "investigate further",
+      "status": "deferred",
+      "subject": "semantic benchmark, chapter rebuilds, and API retrieval"
+    },
+    {
+      "id": "test-codex-08",
+      "classification": "investigate further",
+      "status": "deferred",
+      "subject": "broader failure classification"
+    }
+  ],
+  "implementation_commits": [
+    "1f9d5a9b03b08543d1d373dccb3f086b071763af",
+    "dd61f0dec83f26a807a75638a94480bfed5672d1",
+    "5d928711f3dc7216979bc785792d173796225856",
+    "6710099f18ba23bb6426d134ccb67a8ce3ccff5f"
+  ],
+  "integration": [
+    {
+      "finding": "test-codex-02",
+      "preferred_predecessors": [
+        "test-codex-01"
+      ],
+      "reason": "uses the render-stage helper"
+    },
+    {
+      "finding": "test-codex-03",
+      "preferred_predecessors": [
+        "test-codex-01",
+        "test-codex-02"
+      ],
+      "reason": "overlapping patch context only"
+    },
+    {
+      "finding": "test-codex-04",
+      "preferred_predecessors": [],
+      "reason": "documentation and optional narrative guidance"
+    }
+  ],
+  "modified_files": [
+    "CHANGELOG.md",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "research/repository-refinement/test-codex/00-handoff.md",
+    "research/repository-refinement/test-codex/01-baseline-assessment.md",
+    "research/repository-refinement/test-codex/02-external-repository-research.md",
+    "research/repository-refinement/test-codex/03-findings-and-decisions.md",
+    "research/repository-refinement/test-codex/04-implementation-map.md",
+    "research/repository-refinement/test-codex/05-validation-and-evidence.md",
+    "research/repository-refinement/test-codex/06-risks-and-open-questions.md",
+    "research/repository-refinement/test-codex/07-auditor-guide.md",
+    "research/repository-refinement/test-codex/evidence/agent-prompt.md",
+    "research/repository-refinement/test-codex/evidence/ce-source.txt",
+    "research/repository-refinement/test-codex/evidence/converted.py",
+    "research/repository-refinement/test-codex/evidence/scenarios.md",
+    "research/repository-refinement/test-codex/evidence/variants.py",
+    "research/repository-refinement/test-codex/manifest.json",
+    "skills/manimgx/SKILL.md",
+    "skills/manimgx/references/animation-pipeline.md",
+    "skills/manimgx/references/narration-and-audio.md",
+    "skills/manimgx/references/quality-assurance.md",
+    "skills/manimgx/references/rendering-and-export.md",
+    "skills/manimgx/references/research-synthesis.md",
+    "skills/manimgx/references/source-provenance.md",
+    "skills/manimgx/references/visual-storytelling.md",
+    "skills/manimgx/scripts/render_pipeline.py",
+    "skills/manimgx/templates/concept-analysis.md",
+    "skills/manimgx/templates/production-manifest.json",
+    "skills/manimgx/tests/test_render_pipeline.py"
+  ],
+  "tests": {
+    "ci_command": "uv run --no-project --python 3.14 --with-requirements requirements-dev.txt python -m pytest skills/manimgx/tests -q",
+    "baseline": {
+      "passed": 69,
+      "failed": 0,
+      "elapsed_s": 527.37
+    },
+    "revised": {
+      "passed": 82,
+      "failed": 0,
+      "elapsed_s": 528.81
+    },
+    "copy_install": "passed",
+    "codex_quick_validate": "existing frontmatter rejected in both conditions",
+    "portrait": {
+      "default_inspect_problems": 0,
+      "render_problems": 1,
+      "corrected_inspect_problems": 0
+    },
+    "subtitles": {
+      "baseline_broken_exit": 0,
+      "revised_clean_exit": 0,
+      "revised_broken_exit": 1,
+      "overlap_ms": 300,
+      "overrun_ms": 450
+    },
+    "conversion": {
+      "original_validator_errors": 2,
+      "converted_validator_errors": 0,
+      "converted_container_s": 1.05
+    },
+    "agent_trial": {
+      "attempts": 2,
+      "status": "blocked before an agent turn",
+      "reason": "Codex app state was read-only"
+    }
+  },
+  "evidence_references": [
+    "01-baseline-assessment.md",
+    "02-external-repository-research.md",
+    "03-findings-and-decisions.md",
+    "04-implementation-map.md",
+    "05-validation-and-evidence.md",
+    "evidence/variants.py",
+    "evidence/ce-source.txt",
+    "evidence/converted.py",
+    "evidence/scenarios.md",
+    "evidence/agent-prompt.md"
+  ],
+  "known_limitations": [
+    "native layout is sampled and 2D-only",
+    "subtitle checks cover a single native SRT lane",
+    "media path concurrency remains outside manifest guarantees",
+    "local validation covered Linux CPU Vulkan"
+  ],
+  "unverified_claims": [
+    "benefit of the revised instructions on independent agent output",
+    "full-playback visual or speech sync",
+    "macOS, Windows and other harness execution",
+    "external services and browser integration"
+  ],
+  "recommended_audit_targets": [
+    "actual-format clipping versus default inspect",
+    "fresh versus stale SRT on overwrite",
+    "retention of old notes across repeated runs",
+    "blinded paired agent trials using the preserved prompt"
+  ]
+}

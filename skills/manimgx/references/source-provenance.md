@@ -1,5 +1,9 @@
 # Source provenance
 
+The independent five-repository refinement records pinned files, licensing and coverage in
+the source repository under `research/repository-refinement/test-codex/`. These audit
+files are outside the installed skill.
+
 Researched on 2026-11-27 from read-only shallow clones. Nothing from either repository is
 imported or executed by this skill.
 
