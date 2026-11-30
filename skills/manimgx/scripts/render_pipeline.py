@@ -369,12 +369,12 @@ def sha256(path: Path) -> str:
 
 def free_path(path: Path, overwrite: bool) -> Path:
     """`path`, or path-2, path-3 … if it exists and overwriting is not allowed."""
-    if overwrite or not path.exists():
+    if overwrite or (not path.exists() and not path.is_symlink()):
         return path
     k = 2
     while True:
         candidate = path.with_name(f"{path.stem}-{k}{path.suffix}")
-        if not candidate.exists():
+        if not candidate.exists() and not candidate.is_symlink():
             return candidate
         k += 1
 
@@ -702,21 +702,20 @@ def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, b
     note = "Layout diagnostics are sampled and 2D-only; storyboards must be looked at."
     if note not in manifest["known_limitations"]:
         manifest["known_limitations"].append(note)
-    path = args.manifest or ((args.project / "manifest.json") if args.project else base / f"{manifest['title']}.manifest.json")
-    path = Path(path)
-    if path.exists() and not args.overwrite:
-        try:  # keep fields a human or agent added (title, limitations, validation notes)
-            old = json.loads(path.read_text(encoding="utf-8"))
-            for key in ("validation_notes", "scenes", "planning"):
-                if key in old:
-                    manifest.setdefault(key, old[key])
-            if not args.title and "title" in old:
-                manifest["title"] = old["title"]
-            manifest["known_limitations"] = sorted(set(old.get("known_limitations", [])) | set(manifest["known_limitations"]))
-        except (json.JSONDecodeError, OSError):
-            path = free_path(path, False)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    requested = args.manifest or ((args.project / "manifest.json") if args.project else base / f"{manifest['title']}.manifest.json")
+    requested.parent.mkdir(parents=True, exist_ok=True)
+    report = json.dumps(manifest, indent=2) + "\n"
+    while True:
+        path = free_path(requested, args.overwrite)
+        try:
+            with path.open("w" if args.overwrite else "x", encoding="utf-8") as stream:
+                stream.write(report)
+            break
+        except FileExistsError:
+            if args.overwrite:
+                raise
+            # Another run reserved this filename after our availability check.
+            continue
     print(f"manifest: {path}")
     for kind in ("final", "draft"):
         if kind in manifest["outputs"]:

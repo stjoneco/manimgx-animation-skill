@@ -37,7 +37,9 @@
 final → probe → manifest using the real CLI, numbers outputs instead of overwriting, and
 prints paths:
 
-- `--project DIR` → `DIR/previews`, `DIR/output`, `DIR/manifest.json`
+- `--project DIR` → `DIR/previews`, `DIR/output` and `DIR/manifest.json`. Later runs
+  write numbered manifests (also with `--manifest PATH`) unless `--overwrite` is set.
+  Use the path printed by your run. Add manual review to that manifest only.
 - `--midpoints` also inspects the middle of every play that is not a wait (play endings alone
   miss mid-move collisions); `--times 2.5,end` extra moments; `--sequence 10:13:6` motion strip
   (6 frames 10–13 s). Any of these that fails to complete stops the run before rendering.
