@@ -106,9 +106,10 @@ Full detail, artifact formats and retry policy: [references/animation-pipeline.m
   (syntax/compile, forbidden engines, `m.X` against the installed exports (offline), TeX braces,
   command arguments, `\begin`/`\end` and `$` pairs, keywords the installed version ignores,
   missing packages/assets, CE idioms, `ty` type check). Fix all errors; read every warning.
-- **H. Native inspection** — `manimgx inspect scene.py Scene` → read the storyboard sheets.
-  Sample risky parts of moves with `-t`; use `--midpoints` for broad coverage. Exit 1 can
-  report layout or execution. Check 3D visually. [references/quality-assurance.md](references/quality-assurance.md).
+- **H. Native inspection** — `manimgx inspect scene.py Scene` → read every storyboard sheet;
+  then the middle of every play (`render_pipeline.py --midpoints`) and `-t` moments for camera
+  moves and crowded beats. Exit 1 = layout problems *or* a scene error: read the output. 3D
+  gets no layout checks: check it visually. [references/quality-assurance.md](references/quality-assurance.md).
 - **I. Draft & iterate** — draft at the delivery aspect; review motion
   with `--sequence START:END:N` strips; fix the smallest cause without deleting required math,
   then re-check that moment and its neighbours. `error_kind: "environment"` → report, don't

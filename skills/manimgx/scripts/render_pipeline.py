@@ -696,6 +696,25 @@ def main(argv: list[str] | None = None) -> int:
     return finish(manifest, args, previews, base)
 
 
+PROJECT_FIELDS = ("planning", "scenes")  # describe the film, not one run: carried to later runs
+
+
+def previous_manifest(requested: Path) -> dict[str, Any] | None:
+    """The newest existing report at `requested` or its numbered siblings (`-2`, `-3`, …)."""
+    latest, candidate, k = None, requested, 2
+    while candidate.exists():
+        latest = candidate
+        candidate = requested.with_name(f"{requested.stem}-{k}{requested.suffix}")
+        k += 1
+    if latest is None:
+        return None
+    try:
+        data = json.loads(latest.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, base: Path) -> int:
     ok = all(s["ok"] for s in manifest["stages"].values())
     manifest["status"] = "succeeded" if ok else "failed"
@@ -704,6 +723,14 @@ def finish(manifest: dict[str, Any], args: argparse.Namespace, previews: Path, b
         manifest["known_limitations"].append(note)
     requested = args.manifest or ((args.project / "manifest.json") if args.project else base / f"{manifest['title']}.manifest.json")
     requested.parent.mkdir(parents=True, exist_ok=True)
+    # Carry what describes the project (title, planning files, scene list) from the newest
+    # earlier report; never its review notes or limitations, which belong to that run.
+    if (old := previous_manifest(requested)) is not None:
+        for key in PROJECT_FIELDS:
+            if key in old:
+                manifest.setdefault(key, old[key])
+        if not args.title and isinstance(old.get("title"), str):
+            manifest["title"] = old["title"]
     report = json.dumps(manifest, indent=2) + "\n"
     while True:
         path = free_path(requested, args.overwrite)

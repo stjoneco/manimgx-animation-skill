@@ -85,7 +85,7 @@ def test_manifests_keep_review_with_its_run(tmp_path, monkeypatch, overwrite):
     scene = tmp_path / "scene.py"
     scene.write_text("# revised scene\n", encoding="utf-8")
     manifest_path = tmp_path / "review.json"
-    old = {"source": {"sha256": "old"}, "title": "Old title",
+    old = {"source": {"sha256": "old"}, "title": "Old title", "planning": {"storyboard": "planning/storyboard.md"},
            "validation_notes": {"evidence": ["old render"]}, "known_limitations": ["old blank frame"]}
     manifest_path.write_text(json.dumps(old), encoding="utf-8")
     monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
@@ -102,11 +102,32 @@ def test_manifests_keep_review_with_its_run(tmp_path, monkeypatch, overwrite):
     if not overwrite:
         assert json.loads(manifest_path.read_text(encoding="utf-8")) == old
     report = json.loads(newest.read_text(encoding="utf-8"))
-    assert report["title"] == "scene"
+    # project-level fields follow the project; run-level review does not
+    assert report["title"] == "Old title"
+    assert report["planning"] == {"storyboard": "planning/storyboard.md"}
     assert report["source"]["sha256"] == pipeline.sha256(scene)
     assert "validation_notes" not in report
     assert "old blank frame" not in report["known_limitations"]
 
+
+
+def test_project_fields_come_from_the_newest_earlier_report(tmp_path, monkeypatch):
+    scene = tmp_path / "scene.py"
+    scene.write_text("# scene\n", encoding="utf-8")
+    first, second = tmp_path / "review.json", tmp_path / "review-2.json"
+    first.write_text(json.dumps({"title": "First", "planning": {"storyboard": "a.md"}}), encoding="utf-8")
+    second.write_text(json.dumps({"title": "Second", "planning": {"storyboard": "b.md"}, "scenes": ["Demo"],
+                                  "validation_notes": {"evidence": ["second run"]}}), encoding="utf-8")
+    monkeypatch.setattr(pipeline, "find_manimgx", lambda: "manimgx")
+    monkeypatch.setattr(pipeline, "manimgx_version", lambda _: "0.1.1")
+    monkeypatch.setattr(pipeline, "run", lambda cmd, _: {
+        "returncode": 0, "command": cmd, "stderr": "",
+        "stdout": "scene.py: Demo, 1.00 s, 1 play\nlayout: no problems in 1 sample\n",
+    })
+    assert pipeline.main([str(scene), "--no-validate", "--skip-draft", "--manifest", str(first)]) == 0
+    report = json.loads((tmp_path / "review-3.json").read_text(encoding="utf-8"))
+    assert (report["title"], report["planning"], report["scenes"]) == ("Second", {"storyboard": "b.md"}, ["Demo"])
+    assert "validation_notes" not in report
 
 def test_presentation_samples_use_the_held_frame_and_keep_the_tail():
     frames = iter([(0.0, "A"), (1.0, "B"), (2.5, "C")])
