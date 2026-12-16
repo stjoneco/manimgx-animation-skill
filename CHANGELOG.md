@@ -1,6 +1,24 @@
 # Changelog
 
-No future releases are planned; this file records what exists.
+Maintained on a best-effort basis. Releases follow semantic versioning and are published at
+milestones the owner approves. There is no fixed schedule and no guaranteed support.
+
+## 1.2.0 — 2026-12-16
+
+- `SKILL.md`: two rules from blind trials against 1.1.0 (12 runs, 3 per version and prompt;
+  small sample) (#3):
+  - Never `Transform` text into other text. Swap captions with `FadeOut(old)` then
+    `FadeIn(new)`, and use `FadeTransform` between dissimilar shapes.
+  - A finite construction (n rings, strips, steps) standing for a limit must say so on screen.
+- Tests: `test_frontmatter_is_plain_block_yaml` checks that the SKILL.md frontmatter is plain
+  block YAML (#3).
+- `source-provenance.md` records the commit the ManimGX `v0.1.1` tag points to (#3).
+- `research-synthesis.md` §5 is harness-neutral; it previously assumed Claude Code (#2).
+- Development governance: `AGENTS.md` (canonical rules), `CLAUDE.md` and `GEMINI.md` (imports),
+  `PROJECT_STATUS.md`, and a rewritten `CONTRIBUTING.md`. Branches are `main` (stable,
+  protected) and `dev` (development).
+- README and `SECURITY.md` describe the best-effort maintenance policy.
+- Unchanged: the tested ManimGX version (0.1.1) and the manifest schema version.
 
 ## 1.1.0 — 2026-11-30
 

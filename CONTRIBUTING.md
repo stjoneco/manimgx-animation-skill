@@ -1,42 +1,38 @@
 # Contributing
 
-This is a personal, AI-built learning project with no maintenance commitment. You are welcome to
-open issues or pull requests, but they may not be reviewed or merged; forking is the most
-reliable way to build on it. If you do send a change, these guidelines keep it consistent.
+This is a personal, AI-built project maintained on a best-effort basis. Issues and pull
+requests are welcome, but review and merging are not guaranteed. Forking is always fine.
 
-## Ground rules
+## Scope
 
-- **ManimGX only.** Scenes use `import manimgx as m`. No Manim CE, ManimGL, LaTeX or ffmpeg
-  dependencies.
-- **Verified claims only.** Anything added to `skills/manimgx/references/` must be checked
-  against an installed ManimGX (say which version). Mark API items *T* (tested) or *D*
-  (documented only), as `manimgx-api.md` does.
-- **Scripts stay dependency-free** (Python standard library, 3.10+). Optional tools run through
-  `uv run --with …` in throwaway environments.
-- **Keep `SKILL.md` short** (< 500 lines); put detail in a reference and link it.
-- **No generated media in commits** except small README images in `docs/images/`.
-- **No secrets or personal data** — no keys, tokens, absolute home paths or e-mail addresses.
+The project is one Agent Skill for ManimGX animations: the skill text, references, templates,
+examples, three scripts, the installer, the tests and CI. Changes outside that scope, new
+dependencies and new infrastructure are unlikely to be accepted. Read [AGENTS.md](AGENTS.md)
+first: it holds the development rules for both people and AI agents.
 
-## Development
+## Branches and pull requests
 
-```bash
-uv tool install --python 3.14 manimgx
-python3 install.py --link --dest /tmp/skills-dev     # or your agent's skills dir
-uv run --no-project --python 3.14 --with-requirements requirements-dev.txt \
-  python -m pytest skills/manimgx/tests -q
-python3 skills/manimgx/scripts/doctor.py --render
-```
+- Open pull requests against `dev`, not `main`. `main` receives `dev` at release milestones.
+- Keep one focused change per pull request. Describe what changed and which ManimGX version you
+  tested with, and attach a storyboard or contact sheet for visual changes.
 
-## Adding an example
+## Testing (proportional)
 
-1. Put it in `skills/manimgx/examples/<topic>.py` with a module docstring that explains the
-   mathematics, module-level `assert`s for the facts the picture depends on, and the house
-   palette from `references/art-direction.md`.
-2. `python3 skills/manimgx/scripts/validate_scene.py <file>` must report no errors or warnings.
-3. `manimgx inspect <file>` must exit 0, and you must have looked at every storyboard sheet.
-4. The test suite picks the example up automatically.
+- **Documentation:** check the diff and any links or references it touches.
+- **Script fix:** run the tests that cover it, for example
+  `uv run --no-project --python 3.14 --with-requirements requirements-dev.txt python -m pytest skills/manimgx/tests/test_validate_scene.py -q`.
+- **Rendering change:** one low-cost preview, or `python3 skills/manimgx/scripts/doctor.py --render`.
+- CI runs the full suite on Linux, macOS and Windows for every pull request.
 
-## Pull requests
+## Quality expectations
 
-Describe what changed, the ManimGX version you tested, and attach a storyboard or contact
-sheet for visual changes. CI runs the suite on Linux, macOS and Windows.
+- **ManimGX only:** scenes use `import manimgx as m`. No Manim CE, ManimGL, LaTeX or ffmpeg.
+- **Verified claims only:** check anything added to `skills/manimgx/references/` against an
+  installed ManimGX and name the version. Mark API items *T* (tested) or *D* (documented only).
+- **Dependency-free scripts:** Python standard library, 3.10+.
+- **Keep `SKILL.md` short** (under 500 lines) and put detail in a reference.
+- **New examples** go in `skills/manimgx/examples/<topic>.py`. Each needs a docstring explaining
+  the mathematics and `assert`s for the facts the picture depends on. It must pass
+  `validate_scene.py` with no warnings and `manimgx inspect` with exit 0.
+- **No generated media** in commits, except small README images in `docs/images/`.
+- **No secrets or personal data**: no keys, tokens, home paths or e-mail addresses.
