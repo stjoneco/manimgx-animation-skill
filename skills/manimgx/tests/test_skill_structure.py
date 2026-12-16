@@ -40,6 +40,27 @@ def test_frontmatter_fields():
     assert isinstance(fm.get("metadata", {}), dict)
 
 
+def test_frontmatter_is_plain_block_yaml():
+    # The official validator parses with strictyaml; this test parses with PyYAML, which also
+    # accepts flow style, anchors, tags and duplicate keys. Keep the frontmatter to the subset both
+    # read the same way: top-level `key: plain value` lines, and `metadata` as quoted strings.
+    raw = FRONT.match((SKILL / "SKILL.md").read_text(encoding="utf-8")).group(1)
+    keys = []
+    for line in raw.splitlines():
+        top = re.fullmatch(r"([a-z][a-z-]*):(?: (.*))?", line)
+        if top:
+            keys.append(top.group(1))
+            value = top.group(2)
+            if value is None:
+                assert top.group(1) == "metadata", f"only metadata may be a nested block: {line!r}"
+                continue
+            assert value[0] not in "{[&*!|>'\"%@`#", f"use a plain scalar: {line!r}"
+            assert ": " not in value and " #" not in value, f"plain scalar would be misread: {line!r}"
+        else:
+            assert re.fullmatch(r'  [a-z_]+: "[^"\\]*"', line), f"metadata entries are quoted strings: {line!r}"
+    assert len(keys) == len(set(keys)), "duplicate frontmatter key"
+
+
 def test_skill_md_is_concise():
     lines = (SKILL / "SKILL.md").read_text(encoding="utf-8").splitlines()
     assert len(lines) < 500
