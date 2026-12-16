@@ -80,12 +80,12 @@ runs it. What follows is what we kept, what we dropped, and why.
 | Camera "big zoom" into a formula (top-down stage) | 2D `self.camera.frame` zooms, including a *microscope* whose zoom follows a parameter (tested in `examples/derivative_of_sine.py`) |
 | Deterministic sims | `dt` updaters on a fixed clock, or precomputed trajectories indexed by a `ValueTracker` |
 
-## 5. Simplified because Claude Code is the agent
+## 5. Simplified because the host agent runs the workflow
 
 - No external LLM orchestration, model routing, structured-output parsing, JSON repair
-  (`extract_json_object`), MCP servers, job workers, or API keys: Claude Code reasons, writes
+  (`extract_json_object`), MCP servers, job workers, or API keys: the host agent reasons, writes
   files, runs tools and looks at images itself.
-- No separate "judge" model: the quality-assurance rubric is applied by Claude with the rule
+- No separate "judge" model: the host applies the review criteria with the rule
   that every judgment must point at an image it actually read.
 - No mandatory JSON per stage: Quick mode keeps planning in the conversation; Standard and
   Cinematic persist Markdown planning files and one manifest.
