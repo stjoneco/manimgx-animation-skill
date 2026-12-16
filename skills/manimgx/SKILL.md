@@ -25,6 +25,7 @@ the video, its editable Python source, and (for larger work) the plan behind it.
    [references/manimgx-api.md](references/manimgx-api.md).
 3. **Correct mathematics beats attractive pictures.** Compute geometry from the math; check
    nontrivial claims numerically or symbolically; never present an illustration as a proof.
+   A finite construction (n rings, strips, steps) standing for a limit must say so on screen.
 4. **Evidence, not assurance.** A render that exits 0 is not a reviewed video. Look at the
    storyboard PNGs (your file/image reading tool) and mid-animation frames before claiming anything looks right.
    If you cannot view images, say so, mark visual checks "unverified" and give the user the files to look at.
@@ -151,6 +152,8 @@ python3 "$S/doctor.py" --render                                 # environment pr
   (or `m.MathTypst` named groups for colouring, not derivations: mathematical-typesetting.md).
 - `Transform` interpolates points: a rigid shape moved between two states shrinks on the way.
   Move rigid things with `Rotate`/`shift` or one tracker (geometry-and-graphs.md).
+- Never `Transform` text into other text: it garbles both mid-swap. Swap captions with `FadeOut(old)`
+  then `FadeIn(new)`; use `FadeTransform` between dissimilar shapes.
 - `DecimalNumber.animate.set_value` morphs digit shapes: use `m.ChangeDecimalToValue`. Text
   defaults to white even on a light background: set a dark `color` explicitly.
 - Render sizes must be even (`-r 1280x720`); the MP4 lasts the scene rounded up to the frame
