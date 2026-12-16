@@ -335,6 +335,7 @@ outputs.
 ├── requirements-dev.txt       test dependencies
 ├── .env.example               optional settings (no keys required)
 ├── .github/workflows/ci.yml   tests on Linux, macOS and Windows
+├── AGENTS.md · CLAUDE.md · GEMINI.md · PROJECT_STATUS.md   development rules and status
 ├── CONTRIBUTING.md · CHANGELOG.md · SECURITY.md
 └── LICENSE · THIRD_PARTY_NOTICES.md
 ```
@@ -376,13 +377,14 @@ suite plus `doctor.py --render` on Ubuntu, macOS and Windows.
 - Quality depends on the agent following the process; the skill makes shortcuts visible
   (manifest, evidence rules) but cannot force taste.
 - Built and tested by AI agents for a student's own use; it has not been reviewed by
-  experienced ManimGX developers and is not maintained.
+  experienced ManimGX developers and is maintained only on a best-effort basis.
 
 ## Contributing, license and attribution
 
-This is a personal learning project shared as-is. Issues and pull requests are welcome, but
-there is no promise of review, fixes, releases or support — forks are encouraged. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+This is a personal learning project, maintained on a best-effort basis. Releases are published
+at milestones the owner approves, with no fixed schedule and no promise of review, fixes or
+support. Forks are encouraged. Pull requests target `dev`. See [CONTRIBUTING.md](CONTRIBUTING.md),
+[AGENTS.md](AGENTS.md) and [SECURITY.md](SECURITY.md).
 
 Licensed under the [MIT License](LICENSE). Rendered videos you make are yours.
 
