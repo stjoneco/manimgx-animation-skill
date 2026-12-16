@@ -6,7 +6,9 @@ imported or executed by this skill.
 ## ManimGX — the engine (runtime dependency)
 
 - Repository: https://github.com/academa-labs/manimgx
-  commit `1fb4dd7327bf5ed7d0c40d022c05cb816455ae1d` (2026-10-23), tags `v0.1.0`, `v0.1.1`.
+  commit `1fb4dd7327bf5ed7d0c40d022c05cb816455ae1d` (2026-10-23), tags `v0.1.0`, `v0.1.1`
+  (`v0.1.1` points to `0507708dc5d731478786de2f46ca8a1660d514d6`; re-checked 2026-12-16: same HEAD,
+  PyPI latest still 0.1.1).
 - Installed and tested: **manimgx 0.1.1** from PyPI (latest on PyPI at research time) via
   `uv tool install --python 3.14 manimgx`; Python 3.14.8; numpy 2.5.5.
 - Read: `README.md`, `AGENTS.md`, `skills/manimgx/SKILL.md`, `docs/content/user-guide/*.md`
